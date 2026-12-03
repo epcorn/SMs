@@ -9,6 +9,7 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import logo from '../../assets/logo.png';
 import { dateFormat } from "@/utils/helperfn";
+import InstallButton from "../InstallButton";
 
 const classes = "w-5 h-5 text-theme-text/80 transition-colors";
 const links = [
@@ -82,12 +83,13 @@ function Sidebar({ children }) {
               >
                 <Library />
               </label>
-
               <span className="font-bold tracking-wide text-theme-text">SMs Menu</span>
             </div>
-
+            <div className="ml-auto ">
+              <InstallButton show={false} />
+            </div>
             {/* Mobile avatar dropdown */}
-            <div className="dropdown dropdown-end">
+            <div className="ml-5 dropdown dropdown-end">
               <div
                 tabIndex={0}
                 role="button"
@@ -229,6 +231,10 @@ function Sidebar({ children }) {
                 </li>
               );
             })}
+
+            <li className="w-fit">
+              <InstallButton />
+            </li>
 
             {/* Logout Action */}
             <li className="mt-auto mb-6 mr-3">

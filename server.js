@@ -9,6 +9,7 @@ import cors from "cors";
 import fileUpload from "express-fileupload";
 import { v2 as cloudinary } from "cloudinary";
 import { initializeApp, getApps, cert } from "firebase-admin/app";
+import dns from "node:dns";
 
 import connectDB from "./conn/connectDB.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
@@ -25,8 +26,9 @@ import {
   midEveReminder,
   testNotification,
 } from "./controllers/otherController.js";
-import { dutyStartWebhook } from "./controllers/qstash.js";
+// import { dutyStartWebhook } from "./controllers/qstash.js";
 
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dotenv.config();
 
 if (!getApps().length) {
@@ -50,8 +52,7 @@ app.use(
   cors({
     origin: process.env.FRONTEND_URL || [
       "http://localhost:3000",
-      "https://sms-lake-sigma.vercel.app",
-      "https://thumbnail-injection-characterized-compilation.trycloudflare.com",
+      "https://s-ms.vercel.app",
     ],
     credentials: true,
   }),
@@ -108,7 +109,7 @@ app.get("/api/cron/send-reminders", cronService);
 app.get("/api/cron/auto-checkout", autoCheckoutUser);
 app.get("/api/checkInreminder", dutyStartReminder);
 
-app.post("/api/qstash/duty-start", dutyStartWebhook);
+// app.post("/api/qstash/duty-start", dutyStartWebhook);
 app.get("/api/reminder-checkin", midEveReminder);
 
 app.use(errorMiddleware);

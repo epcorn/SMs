@@ -15,11 +15,16 @@ const dateFormat = (date) => {
       month: "short",
       year: "numeric",
     }),
+    dateWord: parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
     dateWithDay: parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
-      weekday:"short"
+      weekday: "short",
     }),
     fullDateAndTime: parsedDate.toLocaleString("en-IN", {
       day: "2-digit",

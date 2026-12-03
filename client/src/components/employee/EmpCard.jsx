@@ -1,94 +1,34 @@
 import { dateFormat } from '@/utils/helperfn';
 import { differenceInYears } from 'date-fns';
 import { Download } from 'lucide-react';
-
 const defaultPhoto =
   "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRE90TDdHxK9BwLoldB7X6SHDKEUKsMOfsaIsLb2ghnqg&s";
 
-// Mock or pass down download handler if not globally defined
-const downloadDocument = (url, filename) => {
-  if (!url) return;
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.target = '_blank';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-};
-
-const getUserTypeBadge = (type) => {
-  switch (type?.toLowerCase()) {
-    case "trainee":
-      return "bg-blue-100 text-blue-700";
-    case "apprentice":
-      return "bg-purple-100 text-purple-700";
-    default:
-      return "bg-gray-100 text-gray-700";
-  }
-};
-
-// Reusable read-only field
-const Field = ({ label, value, classes }) => (
-  <div className={`space-y-1 ${classes}`}>
-    <label className="text-sm font-medium text-gray-600">
-      {label}
-    </label>
-    <div className="min-h-10 px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900 wrap-break-word">
-      {value || "N/A"}
-    </div>
+const PaperField = ({ label, value, className = "" }) => (
+  <div className={`flex items-baseline gap-2 border-b border-dotted border-gray-400 pb-1.5 text-sm ${className}`}>
+    <span className="font-semibold text-gray-700 shrink-0">{label}:</span>
+    <span className="text-gray-900 break-all">{value || ""}</span>
   </div>
 );
 
-// Reusable section
-const Section = ({ title, children }) => (
+const PaperSection = ({ title, children }) => (
   <section className="mb-6">
-    <h3 className="text-base font-semibold text-gray-800 pb-3 mb-4 border-b border-gray-200">
+    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 bg-gray-100 px-2.5 py-1.5 border border-gray-300 mb-3">
       {title}
     </h3>
     {children}
   </section>
 );
 
-// Reusable document link
-const DocumentLink = ({ url, title = "View Document" }) => (
-  url ? (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-blue-600 hover:text-blue-800 underline text-sm font-medium"
-    >
-      {title} ↗
-    </a>
-  ) : (
-    <span className="text-sm text-gray-400">
-      Not Uploaded
-    </span>
-  )
-);
-
-const Show = ({ label, value, classes }) => (
-  <section className={classes}>
-    <p className='font-bold'>{label}</p>
-    <p className='text-sm pl-'>
-      <span className='inline-block rotate-180'>↵</span> {value}
-    </p>
-  </section>
-);
-
 export function EmpDetails({ user = {}, setToggle }) {
-  const familyList = user?.familyDetails?.filter(
-    f => f?.name || f?.relation || f?.phone
-  ) || [];
+  const familyList =
+    user?.familyDetails?.filter((f) => f?.name || f?.relation || f?.phone) || [];
 
-  const bankList = user?.bankDetails?.filter(
-    b => b?.name || b?.number || b?.IFSC
-  ) || [];
+  const bankList =
+    user?.bankDetails?.filter((b) => b?.name || b?.number || b?.IFSC) || [];
 
-  const medicalList = user?.medicalDetails?.filter(
-    m => m?.name || m?.number || m?.file
-  ) || [];
+  const medicalList =
+    user?.medicalDetails?.filter((m) => m?.name || m?.number || m?.file) || [];
 
   const present = user?.address?.present || {};
   const permanent = user?.address?.permanent || {};
@@ -102,285 +42,265 @@ export function EmpDetails({ user = {}, setToggle }) {
       address?.l3,
       address?.city,
       address?.state,
-      address?.pincode
-    ].filter(Boolean).join(", ") || "N/A";
+      address?.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
+  const fullName = [user?.firstname, user?.middlename, user?.lastname]
+    .filter(Boolean)
+    .join(" ");
+
+  const age = user?.dob
+    ? `${differenceInYears(new Date(), new Date(user.dob))} Years`
+    : "";
+  console.log(user)
   return (
-    <div className="max-w-6xl mx-auto bg-white border border-gray-200 rounded-lg shadow-sm p-5 md:p-8">
-
+    <div className="max-w-4xl mx-auto bg-white text-gray-900 border border-gray-400 py-6 md:py-8 px-3">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-gray-200">
+      <div className="flex items-start justify-between border-b-2 border-gray-800 pb-4 mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-gray-800">
-            Employee Details
+          <h2 className="text-xl font-bold uppercase tracking-wide">
+            Employee Details Form
           </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            Employee information and records
+          <p className="text-xs text-gray-600 mt-0.5">
+            Personal, Identification, Address &amp; Record Sheet
           </p>
         </div>
-
-        <span className={`px-3 py-1 rounded text-sm font-medium ${user?.active
-          ? "bg-green-100 text-green-700"
-          : "bg-red-100 text-red-700"
-          }`}>
-          {user?.active ? "Active" : "Inactive"}
-        </span>
+        <div className="text-right text-xs text-gray-700 space-y-1">
+          <p>
+            <strong>Status:</strong> {user?.active ? "Active" : "Inactive"}
+          </p>
+          <p>
+            <strong>Added On:</strong> {user?.createdAt ? dateFormat(user.createdAt)?.date : ""}
+          </p>
+        </div>
       </div>
 
-      {/* Employee Profile */}
-      <div className="flex flex-col sm:flex-row gap-5 items-start mb-8">
+      {/* Profile Summary + Photo */}
+      <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-6">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 flex-1 w-full px-2">
+          <PaperField label="Full Name" value={fullName} />
+          <PaperField label="Email" value={user?.email} />
+          <PaperField label="User Type" value={user?.userType} />
+          <PaperField
+            label="Joining Date"
+            value={user?.joiningDate ? dateFormat(user.joiningDate)?.date : ""}
+          />
+        </div>
+
         <img
           src={user?.photo || defaultPhoto}
           alt="Employee"
-          className="w-42 h-54 rounded-md border border-gray-300 object-cover"
+          className="w-32 h-36 border border-gray-500 object-cover shrink-0"
         />
-
-        <div className="flex-1 space-y-2">
-          <h3 className="text-xl font-semibold text-gray-900">
-            {[
-              user?.firstname,
-              user?.middlename,
-              user?.lastname
-            ].filter(Boolean).join(" ") || "Employee"}
-          </h3>
-
-          <p className="text-sm text-gray-500">
-            {user?.email || "No email provided"}
-          </p>
-
-          <span className={`inline-block px-3 py-1 rounded text-xs font-medium ${getUserTypeBadge(user?.userType)}`}>
-            {user?.userType || "Employee"}
-          </span>
-        </div>
       </div>
 
-      {/* Personal Information */}
-      <Section title="Personal Information">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Field label="First Name" value={user?.firstname} />
-          <Field label="Middle Name" value={user?.middlename} />
-          <Field label="Last Name" value={user?.lastname} />
-          <Field label="Email Address" value={user?.email} />
-          <Field label="Date of Birth" value={user?.dob?.split("T")[0]} />
-
-          <Field
-            label="Age"
-            value={
-              user?.dob
-                ? `${differenceInYears(new Date(), new Date(user.dob))} Years`
-                : "N/A"
-            }
+      {/* 1. Personal Information */}
+      <PaperSection title="1. Personal Information">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3 px-2">
+          <PaperField label="First Name" value={user?.firstname} />
+          <PaperField label="Middle Name" value={user?.middlename} />
+          <PaperField label="Last Name" value={user?.lastname} />
+          <PaperField label="Religion" value={user?.religion} />
+          <PaperField
+            label="Date of Birth"
+            value={user?.dob ? dateFormat(user.dob)?.date : ""}
           />
-
-          <Field label="Blood Group" value={user?.bloodGroup} />
-          <Field label="Joining Date" value={user?.joiningDate ? dateFormat(user.joiningDate).date : "N/A"} />
-
-          <Field
+          <PaperField label="Age" value={age} />
+          <PaperField label="Blood Group" value={user?.bloodGroup} />
+          <PaperField
             label="Police Verification"
-            value={
-              user?.policeVerification === "done"
-                ? "Verified"
-                : "Pending"
-            }
+            value={user?.policeVerification === "done" ? "Done" : "Not Done"}
           />
         </div>
-      </Section>
+      </PaperSection>
 
-      {/* Government IDs */}
-      <Section title="Government Identification">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Field label="Aadhaar Number" value={govtIds?.adhaar_number || "N/A"} />
-          <Field label="PAN Number" value={govtIds?.pan_number} classes='[&>div:last-child]:uppercase' />
-          <Field label="Voter ID Number" value={govtIds?.voter_number} />
-
-          {[
-            { label: "Aadhaar Card", url: govtIds?.adhaar_card },
-            { label: "PAN Card", url: govtIds?.pan_card },
-            { label: "Voter Card", url: govtIds?.voter_card }
-          ].map((doc) => (
-            <div
-              key={doc.label}
-              className="flex flex-col gap-3 border border-gray-200 rounded-md p-4 bg-white"
-            >
-              <p className="text-sm font-medium text-gray-700">
-                {doc.label}
-              </p>
-
-              <DocumentLink url={doc.url} />
-
-              <button
-                type="button"
-                disabled={!doc.url}
-                onClick={() =>
-                  downloadDocument(
-                    doc.url,
-                    `${doc.label.replaceAll(" ", "_")}.pdf`
-                  )
-                }
-                className="btn btn-accent btn-sm w-full flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <Download size={16} />
-                Download
-              </button>
-            </div>
-          ))}
+      {/* 2. Government Identification */}
+      <PaperSection title="2. Government Identification">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 px-2">
+          <PaperField
+            label="Aadhaar No."
+            value={govtIds?.adhaar_number ? "[Aadhaar Redacted]" : ""}
+          />
+          <PaperField
+            label="PAN No."
+            value={govtIds?.pan_number?.toUpperCase()}
+          />
+          <PaperField label="Voter ID No." value={govtIds?.voter_number} />
         </div>
-      </Section>
+      </PaperSection>
 
-      {/* Address */}
-      <Section title="Address Information">
+      {/* 3. Address Details */}
+      <PaperSection title="3. Address Details">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field
-            label="Residential Address"
-            value={addressText(present)}
-          />
-          <Field
-            label="Permanent Address"
-            value={addressText(permanent)}
-          />
+          <div className="border border-gray-300 p-3 min-h-20 text-sm">
+            <p className="font-semibold text-gray-700 mb-1">Present Address</p>
+            <p className="text-gray-900">{addressText(present)}</p>
+          </div>
+          <div className="border border-gray-300 p-3 min-h-20 text-sm">
+            <p className="font-semibold text-gray-700 mb-1">Permanent Address</p>
+            <p className="text-gray-900">{addressText(permanent)}</p>
+          </div>
         </div>
-      </Section>
+      </PaperSection>
 
-      {/* Salary */}
-      <Section title="Salary & Statutory Information">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Field label="Current Salary" value={salary?.currentSalary ? `₹ ${salary.currentSalary}` : "N/A"} />
-          <Field label="Basic Pay" value={salary?.basicPay ? `₹ ${salary.basicPay}` : "N/A"} />
-          <Field label="Professional Tax" value={salary?.PT ? `₹ ${salary.PT}` : "N/A"} />
-          <Field label="ESIC" value={salary?.ESIC ? `₹ ${salary.ESIC}` : "N/A"} />
-          <Field label="UAN Number" value={salary?.UAN} />
+      {/* 4. Salary Details */}
+      <PaperSection title="4. Salary Details">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3 px-2">
+          <PaperField
+            label="Current Salary"
+            value={salary?.currentSalary ? `₹ ${salary.currentSalary}` : ""}
+          />
+          <PaperField
+            label="Basic Pay"
+            value={salary?.basicPay ? `₹ ${salary.basicPay}` : ""}
+          />
+          <PaperField
+            label="PT"
+            value={salary?.PT ? `₹ ${salary.PT}` : ""}
+          />
+          <PaperField
+            label="ESIC"
+            value={salary?.ESIC ? `₹ ${salary.ESIC}` : ""}
+          />
+          <PaperField label="UAN No." value={salary?.UAN} />
         </div>
+        <table className='w-full text-sm border-collapse border border-gray-400'>
+          <thead className='bg-gray-300 **:p-2'>
+            <tr>
+              <th>Allowance Name</th>
+              <th>Allowance Amount</th>
+            </tr>
+          </thead>
+          <tbody className='**:p-2'>
+            {salary?.allowance?.length > 0 && salary?.allowance?.map(al => (
+              <tr key={al.id}>
+                <th>{al.name}</th>
+                <th>{al.amount}</th>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </PaperSection>
 
-        {salary?.allowance?.length > 0 && (
-          <div className="mt-5">
-            <h4 className="text-sm font-semibold text-gray-700 mb-3">
-              Allowance Details
-            </h4>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm border-collapse">
-                <thead>
-                  <tr className="bg-gray-100 text-left">
-                    <th className="p-3 border">Allowance</th>
-                    <th className="p-3 border">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {salary.allowance.map((item, index) => (
-                    <tr key={item?._id || index}>
-                      <td className="p-3 border">{item?.name}</td>
-                      <td className="p-3 border">₹ {item?.amount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </Section>
-
-      {/* Professional Certificates */}
-      <Section title="Professional Certificates">
-        {medicalList.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="bg-gray-100 text-left">
-                  <th className="p-3 border">Certificate Name</th>
-                  <th className="p-3 border">Registration Number</th>
-                  <th className="p-3 border">Attachment</th>
+      {/* 5. Certificates */}
+      <PaperSection title="5. Certificates">
+        <table className="w-full text-sm border-collapse border border-gray-400">
+          <thead>
+            <tr className="bg-gray-100 text-left">
+              <th className="p-2 border border-gray-400">Certificate Name</th>
+              <th className="p-2 border border-gray-400">Registration No.</th>
+              <th className="p-2 border border-gray-400">File</th>
+            </tr>
+          </thead>
+          <tbody>
+            {medicalList.length > 0 ? (
+              medicalList.map((med, index) => (
+                <tr key={med?._id || index}>
+                  <td className="p-2 border border-gray-400">{med?.name || ""}</td>
+                  <td className="p-2 border border-gray-400">{med?.number || ""}</td>
+                  <td className="p-2 border border-gray-400">
+                    {med?.file ? (
+                      <a
+                        href={med.file}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline text-gray-800"
+                      >
+                        View
+                      </a>
+                    ) : (
+                      ""
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {medicalList.map((med, index) => (
-                  <tr key={med?._id || index}>
-                    <td className="p-3 border">{med?.name}</td>
-                    <td className="p-3 border">{med?.number || "N/A"}</td>
-                    <td className="p-3 border">
-                      <DocumentLink url={med?.file} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-sm text-gray-500">
-            No certificate records found.
-          </p>
-        )}
-      </Section>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={3} className="p-2.5 border border-gray-400 text-gray-500">
+                  No certificates recorded.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </PaperSection>
 
-      {/* Family */}
-      <Section title="Family & Emergency Contacts">
-        {familyList.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="bg-gray-100 text-left">
-                  <th className="p-3 border">Name</th>
-                  <th className="p-3 border">Relation</th>
-                  <th className="p-3 border">Phone</th>
-                  <th className="p-3 border">Emergency</th>
+      {/* 6. Family Details */}
+      <PaperSection title="6. Family Details">
+        <table className="w-full text-sm border-collapse border border-gray-400">
+          <thead>
+            <tr className="bg-gray-100 text-left">
+              <th className="p-2 border border-gray-400">Name</th>
+              <th className="p-2 border border-gray-400">Relation</th>
+              <th className="p-2 border border-gray-400">Phone</th>
+              <th className="p-2 border border-gray-400">Emergency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {familyList.length > 0 ? (
+              familyList.map((fam, index) => (
+                <tr key={fam?._id || index}>
+                  <td className="p-2 border border-gray-400">{fam?.name || ""}</td>
+                  <td className="p-2 border border-gray-400">{fam?.relation || ""}</td>
+                  <td className="p-2 border border-gray-400">{fam?.phone || ""}</td>
+                  <td className="p-2 border border-gray-400">
+                    {fam?.emergency ? "Yes" : "No"}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {familyList.map((fam, index) => (
-                  <tr key={fam?._id || index}>
-                    <td className="p-3 border">{fam?.name}</td>
-                    <td className="p-3 border">{fam?.relation}</td>
-                    <td className="p-3 border">{fam?.phone}</td>
-                    <td className="p-3 border">
-                      {fam?.emergency ? "Yes" : "No"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-sm text-gray-500">
-            No family records found.
-          </p>
-        )}
-      </Section>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={4} className="p-2.5 border border-gray-400 text-gray-500">
+                  No family details recorded.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </PaperSection>
 
-      {/* Bank Details */}
-      <Section title="Bank Account Information">
-        {bankList.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="bg-gray-100 text-left">
-                  <th className="p-3 border">Account Holder</th>
-                  <th className="p-3 border">Account Number</th>
-                  <th className="p-3 border">IFSC Code</th>
+      {/* 7. Bank Details */}
+      <PaperSection title="7. Bank Details">
+        <table className="w-full text-sm border-collapse border border-gray-400">
+          <thead>
+            <tr className="bg-gray-100 text-left">
+              <th className="p-2 border border-gray-400">Account Holder</th>
+              <th className="p-2 border border-gray-400">Account Number</th>
+              <th className="p-2 border border-gray-400">IFSC Code</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bankList.length > 0 ? (
+              bankList.map((bank, index) => (
+                <tr key={bank?._id || index}>
+                  <td className="p-2 border border-gray-400">{bank?.name || ""}</td>
+                  <td className="p-2 border border-gray-400">{bank?.number || ""}</td>
+                  <td className="p-2 border border-gray-400">{bank?.IFSC || ""}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {bankList.map((bank, index) => (
-                  <tr key={bank?._id || index}>
-                    <td className="p-3 border">{bank?.name}</td>
-                    <td className="p-3 border">{bank?.number}</td>
-                    <td className="p-3 border">{bank?.IFSC}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-sm text-gray-500">
-            No bank records found.
-          </p>
-        )}
-      </Section>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={3} className="p-2.5 border border-gray-400 text-gray-500">
+                  No bank details recorded.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </PaperSection>
+
+      <PaperField label="1. Do you have any ailments and have you been hospitalised previously? " value={<p>{user?.hospitalised?.status} - {user?.hospitalised?.text}</p>} />
+      <PaperField label="2. Do you have any physical disability?" value={<p>{user?.physically_disabled?.status} - {user?.physically_disabled?.text}</p>} />
+      <PaperField label="3. Have you been connected with any political activities? Specify:" value={<p>{user?.political_conn?.status} - {user?.political_conn?.text}</p>} />
 
       {/* Footer */}
-      <div className="flex justify-end pt-5 border-t border-gray-200">
+      <div className="flex justify-end pt-4 border-t border-gray-300 hidden">
         <button
           type="button"
           onClick={() => setToggle(false)}
-          className="px-5 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-md text-sm font-medium transition"
+          className="px-4 py-2 border border-gray-700 text-sm font-medium text-gray-800 hover:bg-gray-100"
         >
           Back
         </button>
@@ -397,7 +317,7 @@ export function EmpCard({ user = {}, setToggle }) {
 
   return (
     <div className="max-w-2xl mx-auto bg-white border border-gray-400 rounded-lg shadow-sm p-2 md:p-6">
-      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-2">
+      {/* <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-2">
         <img
           src={user?.photo || defaultPhoto}
           alt="Employee"
@@ -492,7 +412,7 @@ export function EmpCard({ user = {}, setToggle }) {
         >
           View Employee Details
         </button>
-      </div>
+      </div> */}
     </div>
   );
 }

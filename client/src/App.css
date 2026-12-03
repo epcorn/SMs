@@ -1,23 +1,46 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm;
+    margin: 10mm;
   }
 
-  body * {
-    visibility: hidden;
+  /* Unclip parent scroll containers so multi-page content prints completely */
+  html,
+  body,
+  #root,
+  main,
+  .modal,
+  .modal-box,
+  .employee-print-sheet {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    position: static !important;
   }
 
-  #printable-employee-form,
-  #printable-employee-form * {
-    visibility: visible;
+  .employee-print-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 
-  #printable-employee-form {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    background: #ffffff !important;
-    color: #000000 !important;
+  .print-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px 14px !important;
+  }
+
+  .print-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }
+

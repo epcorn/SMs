@@ -8,6 +8,7 @@ import ModalButton from "@/components/oth/ModalButton";
 import ShowSites from "@/components/oth/ShowSites";
 import { useAddUser, useGetAllUsers } from "@/hooks/empHooks";
 import EmployeeList from "@/components/employee/EmployeeList";
+import EmployeeDetailForm from "@/components/employee/EmployeeDetailForm";
 
 function Employees() {
   const [toggle, setToggle] = useState({ search: false, sites: false });
@@ -62,6 +63,10 @@ function Employees() {
 
   return (
     <div className="h-dvh overflow-hidden flex flex-col p-1">
+      <div className="hidden">
+
+      <EmployeeDetailForm />
+      </div>
       <div className="fab">
         <div
           tabIndex={0}

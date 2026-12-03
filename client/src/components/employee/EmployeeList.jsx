@@ -247,7 +247,7 @@ function EmployeeList({
             <button
               type="button"
               onClick={closeModal}
-              className="btn btn-sm btn-circle btn-ghost absolute right-3 top-3 z-10"
+              className="btn btn-sm btn-circle btn-error text-white absolute right-3 top-3 z-10"
             >
               ✕
             </button>
@@ -255,11 +255,11 @@ function EmployeeList({
             {modalState.type === "view" &&
               activeUser &&
               <>
-                {!toggle ? (
+                {/* {!toggle ? (
                   <EmpCard user={activeUser} setToggle={setToggle} />
                 ) : (
-                  <EmpDetails user={activeUser} setToggle={setToggle} />
-                )}
+                )} */}
+                <EmpDetails user={activeUser} setToggle={setToggle} />
 
                 {/* <EmployeeDetailForm user={activeUser} /> */}
               </>

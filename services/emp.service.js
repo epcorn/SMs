@@ -473,7 +473,7 @@ export const dutyServices = {
     const userId = data.id || data.userId;
     const changedById = reqUser?._id || reqUser?.id;
 
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select("+fcmTokens");
     if (!user) throw createError("User not found", 404);
 
     const normalizedDate = data.date ? new Date(data.date) : null;
@@ -505,9 +505,8 @@ export const dutyServices = {
     if (resolvedSite) {
       user.site = resolvedSite;
     }
-    await user.save();
+    await user.save({ validateModifiedOnly: true });
 
-    // 3. Notify employee via FCM across up to 3 registered devices
     const validDevices = Array.isArray(user.fcmTokens)
       ? user.fcmTokens.filter(
           (d) => d && typeof d.token === "string" && d.token.trim(),
@@ -533,7 +532,13 @@ export const dutyServices = {
             endTime: String(data.endTime),
           },
         });
-
+        console.log("FCM multicast result:", {
+          successCount: response.successCount,
+          failureCount: response.failureCount,
+          errors: response.responses
+            .filter((r) => !r.success)
+            .map((r) => r.error?.code || r.error?.message),
+        });
         if (response.failureCount > 0) {
           const invalidTokens = [];
 

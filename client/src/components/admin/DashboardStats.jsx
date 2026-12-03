@@ -31,14 +31,14 @@ export default DashboardStats
 
 function StatsCard({ stats }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 ">
+    <div className="flex min-w-full overflow-x-auto md:grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 ">
       {stats?.map((st) => {
         const colors = dashboardStatsColor(st.label)
 
         return (
           <div
             key={st.label}
-            className={`stats border shadow-sm rounded-box transition-all ${colors.bg}`}
+            className={`stats shrink-0 border shadow-sm rounded-box transition-all ${colors.bg}`}
           >
             <div className="stat py-4 px-6">
               <div className={`stat-title font-semibold text-xs tracking-wider uppercase ${colors.title}`}>
