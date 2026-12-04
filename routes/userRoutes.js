@@ -24,7 +24,7 @@ userRouter.get("/all", getAllUsers);
 userRouter.get("/:id", getSingleEmpDetails);
 
 userRouter.post("/add", createUser);
-userRouter.post("/edit/:id", editUser);
+userRouter.patch("/edit/:id", editUser);
 userRouter.post("/upload", uploadController);
 userRouter.post("/changepassword", changePassword);
 

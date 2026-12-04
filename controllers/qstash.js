@@ -3,11 +3,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import User from "../models/userModel.js";
 import Attendence from "../models/attendenceModel.js";
 import { startEndDate } from "../services/emp.service.js";
-
-const receiver = new Receiver({
-  currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY,
-  nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
-});
+import { receiver } from "../server.js";
 
 const DEAD_TOKEN_CODES = new Set([
   "messaging/registration-token-not-registered",
@@ -69,7 +65,7 @@ async function notifyUser(user, { title, body, data }) {
   const response = await getMessaging().sendEachForMulticast({
     tokens,
     notification: { title, body },
-    data: { ...data, userId: String(user._id) },
+    data: { ...data, userId: String(user._id), url: process.env.URL },
   });
 
   const deadTokens = response.responses
@@ -200,8 +196,7 @@ export async function autoCheckOut() {
   });
 
   let updatedCount = 0;
-  
-  
+
   for (const rec of attRecords) {
     const endTime = rec.user?.duty?.endTime;
     const endMin = toMinutes(endTime);
@@ -239,14 +234,13 @@ export async function autoCheckOut() {
 
 export async function dutyStartWebhook(req, res) {
   try {
-    if (process.env.NODE_ENV === "prtion") {
+    if (process.env.NODE_ENV === "production") {
       const signature = req.get("Upstash-Signature");
       if (
         !signature ||
         typeof req.rawBody !== "string" ||
         !(await receiver.verify({ signature, body: req.rawBody }))
       ) {
-        
         return res.status(401).json({ error: "Invalid QStash signature" });
       }
     }

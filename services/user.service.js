@@ -134,7 +134,7 @@ const userService = {
     );
 
     return {
-      msg: "User Edited Successfully",
+      msg: "User Information saved Successfully",
       user: updatedUser,
     };
   },
@@ -147,8 +147,11 @@ const userService = {
         { path: "dutyRecords" },
         { path: "site" },
         {
-          path: "advance.givenBy",
-          select: "firstname lastname email role",
+          path: "advanceRecords",
+          populate: {
+            path: "givenBy",
+            select: "firstname lastname email role",
+          },
         },
       ]);
       if (!user) throw createError("User not found", 404);
@@ -179,7 +182,8 @@ const userService = {
           { path: "dutyRecords" },
           { path: "site" },
           {
-            path: "advance.givenBy",
+            path: "advanceRecords",
+            populate: "givenBy",
             select: "firstname lastname email role",
           },
         ])

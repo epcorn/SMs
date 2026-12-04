@@ -24,51 +24,35 @@ const loginUser = async (req, res, next) => {
 
 const saveFCMToken = async (req, res, next) => {
   try {
-    const cleanToken = req.body?.token?.trim();
-    const cleanDeviceId = req.body?.deviceId?.trim();
-    const { deviceName } = req.body;
+    const { token, deviceId, deviceName } = req.body;
 
-    if (!cleanToken || !cleanDeviceId) {
-      return res
-        .status(400)
-        .json({ success: false, msg: "Token and deviceId are required" });
+    if (!token?.trim() || !deviceId?.trim()) {
+      return res.status(400).json({
+        success: false,
+        msg: "Token and deviceId are required",
+      });
     }
 
-    // Must explicitly include +fcmTokens because select: false is set on schema
     const user = await User.findById(req.user.id).select("+fcmTokens");
+
     if (!user) {
-      return res.status(404).json({ success: false, msg: "User not found" });
+      return res.status(404).json({
+        success: false,
+        msg: "User not found",
+      });
     }
 
-    // Normalize any legacy entries and remove same token if stored under an old deviceId
-    user.fcmTokens = (user.fcmTokens || [])
-      .map((item, idx) => {
-        if (typeof item === "string") {
-          return {
-            deviceId: `legacy_${idx + 1}`,
-            token: item,
-            deviceName: "Legacy Device",
-            lastActive: new Date(0),
-          };
-        }
-        return item;
-      })
-      .filter(
-        (item) =>
-          item &&
-          item.deviceId &&
-          item.token &&
-          !(item.token === cleanToken && item.deviceId !== cleanDeviceId),
-      );
+    const cleanToken = token.trim();
+    const cleanDeviceId = deviceId.trim();
 
-    const existingIndex = user.fcmTokens.findIndex(
+    const existingDevice = user.fcmTokens.find(
       (item) => item.deviceId === cleanDeviceId,
     );
 
-    if (existingIndex > -1) {
-      user.fcmTokens[existingIndex].token = cleanToken;
-      if (deviceName) user.fcmTokens[existingIndex].deviceName = deviceName;
-      user.fcmTokens[existingIndex].lastActive = new Date();
+    if (existingDevice) {
+      existingDevice.token = cleanToken;
+      existingDevice.deviceName = deviceName || existingDevice.deviceName;
+      existingDevice.lastActive = new Date();
     } else {
       user.fcmTokens.push({
         deviceId: cleanDeviceId,
@@ -76,19 +60,16 @@ const saveFCMToken = async (req, res, next) => {
         deviceName: deviceName || "PWA Browser",
         lastActive: new Date(),
       });
-
-      if (user.fcmTokens.length > 3) {
-        user.fcmTokens.sort(
-          (a, b) => new Date(b.lastActive) - new Date(a.lastActive),
-        );
-        user.fcmTokens = user.fcmTokens.slice(0, 3);
-      }
     }
 
     await user.save();
-    res.json({ ok: true, devicesCount: user.fcmTokens.length });
-  } catch (e) {
-    next(e);
+
+    return res.json({
+      success: true,
+      devicesCount: user.fcmTokens.length,
+    });
+  } catch (error) {
+    next(error);
   }
 };
 

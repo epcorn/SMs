@@ -126,7 +126,7 @@ const userSchema = new mongoose.Schema(
 
     userType: { type: String, default: "" },
     dob: { type: Date },
-    advance: [advanceSchema],
+    // advance: [advanceSchema],
 
     address: { present: addressFields, permanent: addressFields },
     bloodGroup: {

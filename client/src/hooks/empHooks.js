@@ -141,7 +141,7 @@ const useEditUser = () => {
     mutationKey: ["user"],
     mutationFn: async ({ creds, id }) => {
       const data = await fetchFn(`user/edit/${id}`, {
-        method: "POST",
+        method: "PATCH",
         body: creds,
       });
       return data;

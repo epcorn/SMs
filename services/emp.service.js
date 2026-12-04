@@ -370,7 +370,7 @@ const empServices = {
       user: { id: user._id, name: `${user.firstname} ${user.lastname}` },
     };
   },
-  getAdvances: async ({ date, limit = 12, page = 1, search }) => {
+  getAdvances: async ({ date, all, limit = 12, page = 1, search }) => {
     const matchQuery = {};
 
     if (date) {
@@ -480,7 +480,7 @@ export const dutyServices = {
     const resolvedSite = data.site || null;
     const instruction = (data.instruction || "Be on Time").trim();
 
-    // 1. Create a new Duty log record for this change
+    // 1. Create duty record
     const newDuty = await Duty.create({
       date: normalizedDate,
       startTime: data.startTime,
@@ -491,9 +491,11 @@ export const dutyServices = {
       changedBy: changedById,
     });
 
-    if (!newDuty) throw createError("Duty not created", 400);
+    if (!newDuty) {
+      throw createError("Duty not created", 400);
+    }
 
-    // 2. Update default/current duty on User
+    // 2. Update user's current duty
     user.duty = {
       date: normalizedDate,
       startTime: data.startTime,
@@ -502,73 +504,97 @@ export const dutyServices = {
       instruction,
       updatedAt: new Date(),
     };
+
     if (resolvedSite) {
       user.site = resolvedSite;
     }
+
     await user.save({ validateModifiedOnly: true });
 
+    // 3. Get unique device tokens
     const validDevices = Array.isArray(user.fcmTokens)
       ? user.fcmTokens.filter(
-          (d) => d && typeof d.token === "string" && d.token.trim(),
+          (device) =>
+            device?.token &&
+            typeof device.token === "string" &&
+            device.token.trim(),
         )
       : [];
 
-    if (validDevices.length > 0) {
-      try {
-        const tokens = validDevices.map((d) => d.token);
+    const uniqueDevices = [
+      ...new Map(validDevices.map((device) => [device.token, device])).values(),
+    ];
 
+    if (uniqueDevices.length > 0) {
+      try {
         const response = await getMessaging().sendEachForMulticast({
-          tokens,
+          tokens: uniqueDevices.map((device) => device.token),
+
           notification: {
-            title: "Hello! Your Duty time has changed",
+            title: "Hello! Your Duty Time Has Changed",
             body:
               instruction ||
-              `Your duty shift is now ${data.startTime} - ${data.endTime}.`,
+              `Your duty is now ${data.startTime} - ${data.endTime}.`,
           },
+
           data: {
+            type: "DUTY_UPDATED",
             dutyId: String(newDuty._id),
-            date: String(data?.date || ""),
+            date: String(data.date || ""),
             startTime: String(data.startTime),
             endTime: String(data.endTime),
+            url: `${process.env.URL}/attendence`,
           },
         });
-        console.log("FCM multicast result:", {
+
+        console.log("FCM result:", {
           successCount: response.successCount,
           failureCount: response.failureCount,
-          errors: response.responses
-            .filter((r) => !r.success)
-            .map((r) => r.error?.code || r.error?.message),
         });
-        if (response.failureCount > 0) {
-          const invalidTokens = [];
 
-          response.responses.forEach((resp, idx) => {
-            if (!resp.success) {
-              const device = validDevices[idx];
-              console.error(
-                `Token error [${device?.deviceId || "unknown"}]:`,
-                resp.error?.message,
-              );
-              if (
-                resp.error?.code ===
-                  "messaging/registration-token-not-registered" ||
-                resp.error?.code === "messaging/invalid-registration-token"
-              ) {
-                invalidTokens.push(device.token);
-              }
-            }
-          });
+        // 4. Remove invalid device tokens
+        const invalidTokens = [];
 
-          if (invalidTokens.length > 0) {
-            await User.updateOne(
-              { _id: user._id },
-              { $pull: { fcmTokens: { token: { $in: invalidTokens } } } },
-            );
+        response.responses.forEach((result, index) => {
+          if (result.success) return;
+
+          const device = uniqueDevices[index];
+
+          console.error(
+            `FCM error [${device?.deviceId || "unknown"}]:`,
+            result.error?.code,
+            result.error?.message,
+          );
+
+          if (
+            [
+              "messaging/registration-token-not-registered",
+              "messaging/invalid-registration-token",
+            ].includes(result.error?.code)
+          ) {
+            invalidTokens.push(device.token);
           }
+        });
+
+        if (invalidTokens.length > 0) {
+          await User.updateOne(
+            { _id: user._id },
+            {
+              $pull: {
+                fcmTokens: {
+                  token: { $in: invalidTokens },
+                },
+              },
+            },
+          );
+
+          console.log("Removed invalid FCM tokens:", invalidTokens.length);
         }
-      } catch (err) {
-        console.error("FCM Multicast error:", err);
+      } catch (error) {
+        console.error("FCM notification failed:", error);
       }
+    } else {
+      console.log("No registered FCM devices for:", user.firstname);
     }
 
     return {

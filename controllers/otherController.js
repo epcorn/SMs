@@ -18,10 +18,22 @@ export const testNotification = async (req, res, next) => {
     const user = await User.findById(userId).select("firstname +fcmTokens");
 
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
     }
 
-    const tokens = user.fcmTokens.map((item) => item.token).filter(Boolean);
+    const devices = (user.fcmTokens || []).filter((item) => item?.token);
+
+    if (!devices.length) {
+      return res.status(404).json({
+        success: false,
+        message: "No registered FCM devices found",
+      });
+    }
+
+    const tokens = devices.map((item) => item.token);
 
     const response = await getMessaging().sendEachForMulticast({
       tokens,
@@ -35,27 +47,41 @@ export const testNotification = async (req, res, next) => {
       },
     });
 
-    console.log("FCM Response:", {
-      tokens,
+    // Remove invalid FCM tokens
+    const invalidTokens = response.responses
+      .map((result, index) =>
+        !result.success &&
+        [
+          "messaging/registration-token-not-registered",
+          "messaging/invalid-registration-token",
+        ].includes(result.error?.code)
+          ? tokens[index]
+          : null,
+      )
+      .filter(Boolean);
+
+    if (invalidTokens.length) {
+      user.fcmTokens = user.fcmTokens.filter(
+        (device) => !invalidTokens.includes(device.token),
+      );
+
+      await user.save();
+    }
+
+    console.log("FCM Result:", {
       successCount: response.successCount,
       failureCount: response.failureCount,
-      responses: response.responses.map((r) => ({
-        success: r.success,
-        messageId: r.messageId,
-        error: r.error?.code,
-        errorMessage: r.error?.message,
-      })),
+      invalidTokensRemoved: invalidTokens.length,
     });
 
     return res.status(200).json({
-      message: "Notification sent",
+      success: response.successCount > 0,
       successCount: response.successCount,
       failureCount: response.failureCount,
+      invalidTokensRemoved: invalidTokens.length,
     });
   } catch (error) {
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 

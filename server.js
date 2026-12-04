@@ -26,10 +26,18 @@ import {
   midEveReminder,
   testNotification,
 } from "./controllers/otherController.js";
-// import { dutyStartWebhook } from "./controllers/qstash.js";
+import { Receiver } from "@upstash/qstash";
+import { getMessaging } from "firebase-admin/messaging";
+import { dutyStartWebhook } from "./controllers/qstash.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dotenv.config();
+
+export const receiver = new Receiver({
+  currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY,
+  nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+});
+
 
 if (!getApps().length) {
   try {
@@ -59,7 +67,13 @@ app.use(
 );
 
 app.use(morgan("dev"));
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString("utf8");
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true }));
 app.use(fileUpload({ createParentPath: true }));
 
@@ -106,10 +120,10 @@ app.post("/api/token/fcm-token", authentication, saveFCMToken);
 
 app.get("/api/testreminders", testNotification);
 app.get("/api/cron/send-reminders", cronService);
+
 app.get("/api/cron/auto-checkout", autoCheckoutUser);
 app.get("/api/checkInreminder", dutyStartReminder);
-
-// app.post("/api/qstash/duty-start", dutyStartWebhook);
+app.post("/api/qstash/duty-start", dutyStartWebhook);
 app.get("/api/reminder-checkin", midEveReminder);
 
 app.use(errorMiddleware);

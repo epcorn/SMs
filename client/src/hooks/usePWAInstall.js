@@ -1,9 +1,10 @@
-// src/hooks/usePWAInstall.js
+
 import { useState, useEffect } from "react";
 
-// Capture the event globally before React mounts components
+// Store installation event globally
 let globalDeferredPrompt = null;
 
+// Capture install prompt before React components mount
 if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -12,18 +13,18 @@ if (typeof window !== "undefined") {
 }
 
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState(globalDeferredPrompt);
-  const [isInstallable, setIsInstallable] = useState(!!globalDeferredPrompt);
+  const [deferredPrompt, setDeferredPrompt] = useState(
+    globalDeferredPrompt
+  );
+
+  const [isInstallable, setIsInstallable] = useState(
+    !!globalDeferredPrompt
+  );
 
   useEffect(() => {
-    // Sync if it fired right before useEffect ran
-    if (globalDeferredPrompt && !deferredPrompt) {
-      setDeferredPrompt(globalDeferredPrompt);
-      setIsInstallable(true);
-    }
-
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
+
       globalDeferredPrompt = e;
       setDeferredPrompt(e);
       setIsInstallable(true);
@@ -35,40 +36,70 @@ export function usePWAInstall() {
       setIsInstallable(false);
     };
 
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleAppInstalled);
+    window.addEventListener(
+      "beforeinstallprompt",
+      handleBeforeInstallPrompt
+    );
+
+    window.addEventListener(
+      "appinstalled",
+      handleAppInstalled
+    );
+
+    if (globalDeferredPrompt) {
+      setDeferredPrompt(globalDeferredPrompt);
+      setIsInstallable(true);
+    }
 
     return () => {
       window.removeEventListener(
         "beforeinstallprompt",
-        handleBeforeInstallPrompt,
+        handleBeforeInstallPrompt
       );
-      window.removeEventListener("appinstalled", handleAppInstalled);
+
+      window.removeEventListener(
+        "appinstalled",
+        handleAppInstalled
+      );
     };
-  }, [deferredPrompt]);
+  }, []);
 
   const promptInstall = async () => {
     const promptEvent = deferredPrompt || globalDeferredPrompt;
+
     if (!promptEvent) return;
 
-    promptEvent.prompt();
+    await promptEvent.prompt();
+
     const { outcome } = await promptEvent.userChoice;
 
     if (outcome === "accepted") {
       setIsInstallable(false);
     }
+
     globalDeferredPrompt = null;
     setDeferredPrompt(null);
   };
 
-  return { isInstallable, promptInstall };
+  return {
+    isInstallable,
+    promptInstall,
+  };
 }
 
-if ("serviceWorker" in navigator) {
+// Register PWA service worker
+if (
+  typeof window !== "undefined" &&
+  "serviceWorker" in navigator
+) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/sw.js")
-      .then((reg) => console.log("SW registered:", reg.scope))
-      .catch((err) => console.error("SW registration failed:", err));
+      .then((reg) => {
+        console.log("PWA SW registered:", reg.scope);
+      })
+      .catch((err) => {
+        console.error("PWA SW registration failed:", err);
+      });
   });
 }
