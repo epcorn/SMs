@@ -79,21 +79,22 @@ export function EmpDetails({ user = {}, setToggle }) {
 
       {/* Profile Summary + Photo */}
       <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-6">
+        <img
+          src={user?.photo || defaultPhoto}
+          alt="Employee"
+          className="w-38 h-46 border border-gray-500 object-cover object-center shrink-0"
+        />
         <div className="grid grid-cols-1 gap-x-6 gap-y-3 flex-1 w-full px-2">
           <PaperField label="Full Name" value={fullName} />
           <PaperField label="Email" value={user?.email} />
-          <PaperField label="User Type" value={user?.userType} />
+          <PaperField label="Allocated Site" value={user?.site?.name} />
           <PaperField
             label="Joining Date"
             value={user?.joiningDate ? dateFormat(user.joiningDate)?.date : ""}
           />
+          <PaperField label="User Type" value={user?.userType} />
         </div>
 
-        <img
-          src={user?.photo || defaultPhoto}
-          alt="Employee"
-          className="w-32 h-36 border border-gray-500 object-cover shrink-0"
-        />
       </div>
 
       {/* 1. Personal Information */}
@@ -121,7 +122,7 @@ export function EmpDetails({ user = {}, setToggle }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 px-2">
           <PaperField
             label="Aadhaar No."
-            value={govtIds?.adhaar_number ? "[Aadhaar Redacted]" : ""}
+            value={govtIds?.adhaar_number ? govtIds?.adhaar_number : ""}
           />
           <PaperField
             label="PAN No."

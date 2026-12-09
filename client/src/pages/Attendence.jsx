@@ -114,24 +114,24 @@ function ShowEmpAttendence({ handleMark, isMarking, history }) {
   const isCheckedOut = Boolean(todays?.checkOutTime || todays?.totalWorkingHours);
   const isActiveShift = isCheckedIn && !isCheckedOut;
 
-  // const midDayMarked = Boolean(todays?.midDayTime);
-  // const midEveMarked = Boolean(todays?.midEveningTime);
+  const midDayMarked = Boolean(todays?.midDayTime);
+  const midEveMarked = Boolean(todays?.midEveningTime);
 
-  // const midDayTimeLabel = todays?.midDayTime
-  //   ? dateFormat(todays.midDayTime)?.time
-  //   : null;
+  const midDayTimeLabel = todays?.midDayTime
+    ? dateFormat(todays.midDayTime)?.time
+    : null;
 
-  // const midEveTimeLabel = todays?.midEveningTime
-  //   ? dateFormat(todays.midEveningTime)?.time
-  //   : null;
+  const midEveTimeLabel = todays?.midEveningTime
+    ? dateFormat(todays.midEveningTime)?.time
+    : null;
 
-  // const checkInTimeFormatted = todays?.checkInTime
-  //   ? dateFormat(todays.checkInTime)?.time
-  //   : "Not checked in";
+  const checkInTimeFormatted = todays?.checkInTime
+    ? dateFormat(todays.checkInTime)?.time
+    : "Not checked in";
 
-  // const checkOutTimeFormatted = todays?.checkOutTime
-  //   ? dateFormat(todays.checkOutTime)?.time
-  //   : "N/A";
+  const checkOutTimeFormatted = todays?.checkOutTime
+    ? dateFormat(todays.checkOutTime)?.time
+    : "N/A";
 
   const confirmMarkOut = () => {
     if (window.confirm("Are you sure you want to Mark Out?")) {
@@ -196,7 +196,7 @@ function ShowEmpAttendence({ handleMark, isMarking, history }) {
         )}
       </div>
 
-      {/* {isActiveShift && (
+      {isActiveShift && (
         <div className="w-full max-w-md bg-base-200/70 border border-base-300 rounded-2xl p-4 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
@@ -233,7 +233,7 @@ function ShowEmpAttendence({ handleMark, isMarking, history }) {
             </button>
           </div>
         </div>
-      )} */}
+      )}
 
       {(duty?.startTime || duty?.endTime) && (
         <div className="w-full max-w-md bg-gray-300 border border-base-300 rounded-2xl px-4 py-3 shadow-xs">

@@ -126,7 +126,6 @@ const userSchema = new mongoose.Schema(
 
     userType: { type: String, default: "" },
     dob: { type: Date },
-    // advance: [advanceSchema],
 
     address: { present: addressFields, permanent: addressFields },
     bloodGroup: {
@@ -151,8 +150,8 @@ const userSchema = new mongoose.Schema(
 
     duty: {
       date: { type: Date, default: null },
-      startTime: { type: String, default: "10:00", trim: true },
-      endTime: { type: String, default: "19:00", trim: true },
+      startTime: { type: String, default: "00:00", trim: true },
+      endTime: { type: String, default: "00:00", trim: true },
       site: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Site",

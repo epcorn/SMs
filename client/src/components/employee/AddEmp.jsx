@@ -92,7 +92,7 @@ function getDefaults(user) {
     department: user?.department || "",
     gender: user?.gender || "",
     password: "",
-    site: user?.site?._id || user?.site || "",
+    site: user?.site?._id || user?.site || null,
     userType: user?.userType || "trainee",
     dob: formatDateForInput(user?.dob),
     same: false,
@@ -287,7 +287,7 @@ function AddEmp({
   const physically_disabled = watch("physically_disabled.status");
   const political_conn = watch("political_conn.status");
 
-  console.log(political_conn?.status);
+
   useEffect(() => {
     if (same) {
       setValue("address.permanent", presentAddress, { shouldValidate: true });

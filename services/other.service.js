@@ -4,6 +4,31 @@ import { startEndDate } from "./emp.service.js";
 import Attendence from "../models/attendenceModel.js";
 import { CHECKPOINT_WINDOWS } from "../utils/helperFunction.js";
 
+const deadTokensFixer = async (response, user) => {
+  response.responses
+    .map((result, index) =>
+      !result.success &&
+      [
+        "messaging/registration-token-not-registered",
+        "messaging/invalid-registration-token",
+      ].includes(result.error?.code)
+        ? tokens[index]
+        : null,
+    )
+    .filter(Boolean);
+
+  if (deadTokens.length) {
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $pull: {
+          fcmTokens: { token: { $in: deadTokens } },
+        },
+      },
+    );
+  }
+};
+
 const otherServices = {
   validateTokens: function (tokens) {
     const validEntries = (tokens || []).filter((item) => item.token);
@@ -116,17 +141,14 @@ const otherServices = {
     for (const user of users) {
       try {
         if (!user.attendenceRecords?.length) continue;
-
         const [hours, minutes] = user.duty.endTime.split(":").map(Number);
 
         const dutyEnd = new Date(startOfDay);
         dutyEnd.setHours(hours, minutes, 0, 0);
-
         const tenMinutesBefore = new Date(dutyEnd.getTime() - 10 * 60000);
         const oneMinuteAfter = new Date(dutyEnd.getTime() + 60000);
 
         let body;
-
         if (now >= tenMinutesBefore && now < dutyEnd) {
           body = "Your duty ends in 10 minutes. Please remember to clock out.";
         } else if (
@@ -137,13 +159,11 @@ const otherServices = {
         }
 
         if (!body) continue;
-
         const tokens = [
           ...new Set(user.fcmTokens.map(({ token }) => token).filter(Boolean)),
         ];
 
         if (!tokens.length) continue;
-
         const response = await getMessaging().sendEachForMulticast({
           tokens,
           notification: {
@@ -157,29 +177,7 @@ const otherServices = {
         });
 
         sentCount += response.successCount;
-
-        const deadTokens = response.responses
-          .map((result, index) =>
-            !result.success &&
-            [
-              "messaging/registration-token-not-registered",
-              "messaging/invalid-registration-token",
-            ].includes(result.error?.code)
-              ? tokens[index]
-              : null,
-          )
-          .filter(Boolean);
-
-        if (deadTokens.length) {
-          await User.updateOne(
-            { _id: user._id },
-            {
-              $pull: {
-                fcmTokens: { token: { $in: deadTokens } },
-              },
-            },
-          );
-        }
+        await deadTokensFixer(response, user);
       } catch (error) {
         console.error(`Reminder failed for user ${user._id}:`, error.message);
       }

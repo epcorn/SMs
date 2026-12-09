@@ -9,6 +9,10 @@ import {
   getDistanceInMeteres,
   isWithinWindow,
 } from "../utils/helperFunction.js";
+import {
+  scheduleCheckinReminder,
+  scheduleCheckoutJobs,
+} from "../controllers/qstash.js";
 
 export const startEndDate = (start) => {
   const istDateStr = new Intl.DateTimeFormat("en-CA", {
@@ -87,6 +91,9 @@ const empServices = {
       if (existAtt)
         throw createError("Attendance already marked for today", 400);
 
+      const dbUser = await User.findById(user.id).select(
+        "active duty firstname",
+      );
       const { endOfDay, startOfDay } = startEndDate(now);
       const assignedDuty = await Duty.findOne({
         user: user.id,
@@ -121,6 +128,13 @@ const empServices = {
           },
         ],
       });
+      if (dbUser?.active && dbUser?.duty?.endTime) {
+        try {
+          await scheduleCheckoutJobs(dbUser);
+        } catch (qstashErr) {
+          console.error("Failed to schedule checkout jobs:", qstashErr);
+        }
+      }
 
       return { msg: `Marked ${att.status}`, attendance: att };
     }
@@ -278,7 +292,7 @@ const empServices = {
         { new: true, runValidators: true },
       );
     }
-
+    await scheduleCheckoutJobs(targetUser);
     return { msg: `${targetUser?.firstname} is marked ${status}`, targetUser };
   },
 
@@ -473,7 +487,9 @@ export const dutyServices = {
     const userId = data.id || data.userId;
     const changedById = reqUser?._id || reqUser?.id;
 
-    const user = await User.findById(userId).select("+fcmTokens");
+    const user = await User.findById(userId).select(
+      "+fcmTokens active reminders firstname",
+    );
     if (!user) throw createError("User not found", 404);
 
     const normalizedDate = data.date ? new Date(data.date) : null;
@@ -511,6 +527,13 @@ export const dutyServices = {
 
     await user.save({ validateModifiedOnly: true });
 
+    if (user.duty?.startTime) {
+      try {
+        await scheduleCheckinReminder(user);
+      } catch (qstashErr) {
+        console.error("Failed to schedule check-in reminder:", qstashErr);
+      }
+    }
     // 3. Get unique device tokens
     const validDevices = Array.isArray(user.fcmTokens)
       ? user.fcmTokens.filter(

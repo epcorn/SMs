@@ -1,7 +1,7 @@
-import { useGetSingleEmp } from '@/hooks/empHooks'
-import { dateFormat, getStatusStyle } from '@/utils/helperfn';
-import React, { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useGetSingleEmp } from '@/hooks/empHooks';
+import { dateFormat } from '@/utils/helperfn';
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import ModalButton from '../oth/ModalButton';
 
 const formatLocation = (loc) => {

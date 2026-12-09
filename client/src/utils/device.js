@@ -24,3 +24,5 @@ export function getDeviceLabel() {
   if (/Safari/i.test(ua)) return `Safari (${platform})`;
   return platform;
 }
+
+
