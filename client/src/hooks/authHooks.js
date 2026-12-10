@@ -7,21 +7,24 @@ const deviceId = getCreateDeviceId();
 
 const useLoginMutation = () => {
   const qc = useQueryClient();
-  return useMutation({
-    mutationKey: ["user"],
-    mutationFn: async (creds) => {
-      console.log(creds);
-      const data = await fetchFn("auth/login", { method: "POST", body: creds });
 
+  return useMutation({
+    mutationKey: ["user", "login"],
+    mutationFn: async (creds) => {
+      const data = await fetchFn("auth/login", { method: "POST", body: creds });
       return data;
     },
     onSuccess: (data) => {
       localStorage.setItem("emp-user", JSON.stringify(data));
       useAuthStore.getState().setUser(data);
+
+      // Revalidate dashboard & useGetMe
       qc.invalidateQueries({ queryKey: ["user", "dash"] });
+      qc.invalidateQueries({ queryKey: ["mark", "user", "assign", "login"] });
     },
   });
 };
+
 
 const useLogout = () => {
   const qc = useQueryClient();
@@ -107,7 +110,7 @@ const useGetMonthlyReports = (options = {}) => {
 
 const useGetMe = (options = {}) => {
   return useQuery({
-    queryKey: ["mark", "user", "assign"],
+    queryKey: ["mark", "user", "assign", "login"],
     queryFn: async () => {
       const stats = await fetchFn("user/me");
       return stats;
