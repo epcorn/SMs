@@ -193,7 +193,6 @@ const otherServices = {
       sentCount,
     };
   },
-
   autoCheckOut: async () => {
     const { endOfDay, startOfDay } = startEndDate();
     const now = new Date();
@@ -229,7 +228,7 @@ const otherServices = {
         action: "CHECK_OUT",
         status: rec.status,
         changedBy: rec.user,
-        reason: "Automatic checked out at 7:30 PM",
+        reason: "Automatic checked out",
         date: new Date(),
       });
 
@@ -244,7 +243,6 @@ const otherServices = {
       message: `Auto-checked out ${updatedCount} users successfully.`,
     };
   },
-
   midEveReminder: async function (checkpointType = "MID_EVE") {
     const checkpoint = CHECKPOINT_WINDOWS[checkpointType];
 

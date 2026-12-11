@@ -1,150 +1,308 @@
-import { useForm } from "react-hook-form"
-import InputField from "../form/InputField"
-import { MapContainer, Marker, TileLayer, useMapEvents, useMap } from "react-leaflet"
-import { useState, useEffect } from "react";
-import L from "leaflet";
 
-// ✅ 1. Standard production bundle asset fix for missing Leaflet graphics
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import {
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
+import L from "leaflet";
+import { MapPin } from "lucide-react";
+import toast from "react-hot-toast";
+
+import "leaflet/dist/leaflet.css";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
-import { useCreateSiteMutation } from "@/hooks/siteHooks";
-import toast from "react-hot-toast";
-const DefaultIcon = L.icon({
+
+import InputField from "../form/InputField";
+import {
+  useCreateSiteMutation,
+  useUpdateSiteMutation,
+} from "@/hooks/siteHooks";
+
+const DEFAULT_COORDS = { lat: 19.1136, lng: 72.8697 };
+
+const icon = L.icon({
   iconUrl: markerIcon,
   shadowUrl: markerShadow,
-  iconSize: '',
-  iconAnchor: '',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
 });
-L.Marker.prototype.options.icon = DefaultIcon;
 
-// ✅ 2. Sub-component to force map pan alignment transitions when state refreshes
-function MapRecenter({ coords }) {
-  const map = useMap();
-  useEffect(() => {
-    if (coords) {
-      map.setView([coords.lat, coords.lng], 15); // Auto pans view grid to target coordinates
-    }
-  }, [coords, map]);
+function MapEvents({ setCoordinates }) {
+  useMapEvents({
+    click(e) {
+      setCoordinates({
+        lat: Number(e.latlng.lat.toFixed(6)),
+        lng: Number(e.latlng.lng.toFixed(6)),
+      });
+    },
+  });
+
   return null;
 }
 
-function AddSite() {
-  const [coordinates, setCoordinates] = useState({ lat: 19.1136, lng: 72.8697 });
-  const { mutateAsync: addSite, isPending: addingSite } = useCreateSiteMutation()
-
-
-  const { register, formState: { errors }, handleSubmit, setValue } = useForm({
-    defaultValues: {
-      coords: { latitude: coordinates.lat, longitude: coordinates.lng }
-    }
-  }); // Added setValue to update form values if needed later
-
+function MapRecenter({ coords }) {
+  const map = useMap();
 
   useEffect(() => {
-    setValue("coords.latitude", coordinates.lat);
-    setValue("coords.longitude", coordinates.lng);
-  }, [coordinates, setValue]);
+    map.flyTo([coords.lat, coords.lng], 15, { duration: 0.5 });
+  }, [coords, map]);
 
-  const handleAutoLocate = () => {
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const newCoords = {
-          lat: parseFloat(position.coords.latitude.toFixed(6)),
-          lng: parseFloat(position.coords.longitude.toFixed(6)),
-        };
-        setCoordinates(newCoords);
+  return null;
+}
+
+function AddSite({ siteData, modalId = "addSiteModal" }) {
+  const isEditing = Boolean(siteData?._id);
+console.log(siteData)
+  const [coordinates, setCoordinates] = useState(DEFAULT_COORDS);
+  const [locating, setLocating] = useState(false);
+
+  const { mutateAsync: createSite, isPending: creating } =
+    useCreateSiteMutation();
+
+  const { mutateAsync: updateSite, isPending: updating } =
+    useUpdateSiteMutation();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm({
+    defaultValues: {
+      name: "",
+      contractNumber: "",
+      address: "",
+      coords: {
+        latitude: DEFAULT_COORDS.lat,
+        longitude: DEFAULT_COORDS.lng,
       },
-      (error) => alert(`Could not fetch location permissions: ${error.message}`),
-      { enableHighAccuracy: true, timeout: 10000 } // Added safety performance parameters
+    },
+  });
+
+  // Prefill form for editing
+  useEffect(() => {
+    const [lng, lat] = siteData?.location?.coordinates || [
+      DEFAULT_COORDS.lng,
+      DEFAULT_COORDS.lat,
+    ];
+
+    const coords = {
+      lat: Number(lat),
+      lng: Number(lng),
+    };
+
+    setCoordinates(coords);
+
+    reset({
+      name: siteData?.name || "",
+      contractNumber: siteData?.contractNumber || "",
+      address: siteData?.address || "",
+      coords: {
+        latitude: coords.lat,
+        longitude: coords.lng,
+      },
+    });
+  }, [siteData, reset]);
+
+  // Sync manually entered coordinates with map
+  const latitude = watch("coords.latitude");
+  const longitude = watch("coords.longitude");
+
+  useEffect(() => {
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180
+    ) {
+      setCoordinates({ lat, lng });
+    }
+  }, [latitude, longitude]);
+
+  // Update coordinates everywhere
+  const updateCoordinates = (coords) => {
+    setCoordinates(coords);
+    setValue("coords.latitude", coords.lat, { shouldDirty: true });
+    setValue("coords.longitude", coords.lng, { shouldDirty: true });
+  };
+
+  // Current location
+  const handleAutoLocate = () => {
+    if (!navigator.geolocation) {
+      return toast.error("Geolocation not supported.");
+    }
+
+    setLocating(true);
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        updateCoordinates({
+          lat: Number(coords.latitude.toFixed(6)),
+          lng: Number(coords.longitude.toFixed(6)),
+        });
+
+        setLocating(false);
+        toast.success("Location detected!");
+      },
+      (error) => {
+        setLocating(false);
+        toast.error(
+          error.code === 1
+            ? "Location permission denied."
+            : error.code === 2
+              ? "Location unavailable."
+              : "Location timed out. Try again."
+        );
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 60000,
+      }
     );
   };
 
-  // console.log(coordinates)
+  // Submit form
   const submit = async (data) => {
     const payload = {
-      name: data?.name,
-      contractNumber: data?.contractNumber,
-      address: data?.address,
+      name: data.name,
+      contractNumber: data.contractNumber,
+      address: data.address,
       location: {
         type: "Point",
-        coordinates: [
-          parseFloat(coordinates.lng), // Longitude first
-          parseFloat(coordinates.lat)   // Latitude second
-        ]
-      }
+        coordinates: [coordinates.lng, coordinates.lat],
+      },
     };
 
     try {
-      const res = await addSite(payload);
+      const res = isEditing
+        ? await updateSite({ id: siteData?._id, ...payload })
+        : await createSite(payload);
 
-      // Close the modal popover
-      document.getElementById("addSiteModal")?.hidePopover();
+      document.getElementById(modalId)?.hidePopover();
 
-      toast.success(res?.msg || "Site added successfully!");
+      toast.success(
+        res?.msg || (isEditing ? "Site updated!" : "Site added!")
+      );
     } catch (error) {
-      toast.error(error?.response?.data?.msg || error?.message || "Error encountered");
+      toast.error(
+        error?.response?.data?.msg || error?.message || "Something went wrong."
+      );
     }
   };
 
+  const saving = creating || updating;
+
   return (
     <>
-      <h3 className="text-2xl font-semibold m-3 mt-5 underline text-center ">Add a New Site</h3>
-      <form action="" onSubmit={handleSubmit(submit)}>
-        <div className="w-full mx-auto p-5 pt-0 grid ">
-          <InputField label='Site Name ' error={errors} name={'name'} register={register} />
-          <InputField label='Contract Number' error={errors} name={'contractNumber'} register={register} />
-          {/* <InputField label='Location' error={errors} name={'location.coords'} register={register} /> */}
-          <InputField label='Address' error={errors} name={'address'} register={register} />
+      <h3 className="text-2xl font-semibold text-center my-4">
+        {isEditing ? "Edit Site" : "Add New Site"}
+      </h3>
 
-          <div className="outline outline-gray-500 p-1 rounded-md row-span-4">
-            <div className="grid grid-cols-2 gap-2 ">
-              {/* ✅ 3. FIXED: Mapped values properly to individual fields */}
-              <InputField label='Latitude' error={errors} name={'coords.latitude'} register={register} />
-              <InputField label='Longitude' error={errors} name={'coords.longitude'} register={register} />
+      <form onSubmit={handleSubmit(submit)}>
+        <div className="grid gap-3 p-5 pt-0">
+          <InputField
+            label="Site Name"
+            name="name"
+            register={register}
+            error={errors}
+          />
+
+          <InputField
+            label="Contract Number"
+            name="contractNumber"
+            register={register}
+            error={errors}
+          />
+
+          <InputField
+            label="Address"
+            name="address"
+            register={register}
+            error={errors}
+          />
+
+          <div className="border border-base-300 rounded-lg p-3">
+            <h4 className="font-semibold mb-3">Site Location</h4>
+
+            <div className="grid grid-cols-2 gap-3">
+              <InputField
+                label="Latitude"
+                name="coords.latitude"
+                register={register}
+                error={errors}
+              />
+
+              <InputField
+                label="Longitude"
+                name="coords.longitude"
+                register={register}
+                error={errors}
+              />
             </div>
 
-            <button onClick={handleAutoLocate} type="button" className="btn btn-neutral my-2">Current location</button>
-            <div className="h-64 w-full rounded-md overflow-hidden border border-gray-300 z-0 relative">
-              <p className="text-xs text-gray-500 mb-1 absolute top-2 right-2 z-999 bg-white p-1 rounded shadow">
-                💡 Click anywhere on the map to re-adjust office pin
-              </p>
+            <button
+              type="button"
+              onClick={handleAutoLocate}
+              disabled={locating}
+              className="btn btn-neutral btn-sm my-3"
+            >
+              <MapPin size={16} />
+              {locating ? "Locating..." : "Current Location"}
+            </button>
+
+            <div className="h-64 rounded-md overflow-hidden border border-base-300 relative">
+              <span className="absolute top-2 right-2 z-[1000] bg-white text-gray-700 text-xs p-2 rounded shadow">
+                Click map to adjust location
+              </span>
+
               <MapContainer
                 center={[coordinates.lat, coordinates.lng]}
-                zoom={13}
+                zoom={15}
                 style={{ height: "100%", width: "100%" }}
               >
                 <TileLayer
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  attribution='&copy; <a href="https://openstreetmap.org">OpenStreetMap</a> contributors'
+                  attribution="&copy; OpenStreetMap contributors"
                 />
-                {/* ✅ Click Tracker Registration */}
-                <MapClickHandler setCoordinates={setCoordinates} />
 
-                {/* ✅ Dynamic View Center Sync Registration */}
+                <MapEvents setCoordinates={updateCoordinates} />
                 <MapRecenter coords={coordinates} />
 
-                {/* Dropped visual pin anchor indicator */}
-                <Marker position={[coordinates.lat, coordinates.lng]} />
+                <Marker
+                  position={[coordinates.lat, coordinates.lng]}
+                  icon={icon}
+                />
               </MapContainer>
             </div>
           </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn btn-info btn-block mt-3"
+          >
+            {saving
+              ? "Saving..."
+              : isEditing
+                ? "Update Site"
+                : "Add Site"}
+          </button>
         </div>
-        <button className="btn btn-block btn-info mt-4" disabled={addingSite}>{addingSite ? "Adding..." : "Add"}</button>
       </form>
     </>
-  )
+  );
 }
 
-export default AddSite
-
-function MapClickHandler({ setCoordinates }) {
-  useMapEvents({
-    click(e) {
-      setCoordinates({
-        lat: parseFloat(e.latlng.lat.toFixed(6)),
-        lng: parseFloat(e.latlng.lng.toFixed(6)),
-      });
-    },
-  });
-  return null;
-}
+export default AddSite;

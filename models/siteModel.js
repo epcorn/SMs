@@ -4,7 +4,7 @@ const siteSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true },
     contractNumber: { type: String, default: "" },
-    address: { type: String, required: true, unique: true },
+    address: { type: String, required: true },
     location: {
       type: {
         type: String,
@@ -13,11 +13,11 @@ const siteSchema = new mongoose.Schema(
         required: true,
       },
       coordinates: {
-        type: [Number], // [longitude, latitude] format is required by MongoDB!
+        type: [Number],
         required: true,
       },
     },
-    radius: { type: Number, default: 100 },
+    radius: { type: Number, default: 200 },
   },
   { timestamps: true },
 );

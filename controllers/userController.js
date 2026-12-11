@@ -188,7 +188,6 @@ const uploadController = async (req, res, next) => {
 };
 
 const getDashboradStats = async (req, res, next) => {
-  // if (req.user.role !== "admin") return;
   try {
     const stats = await dashboardService.dashboradStats(req.query, req.user);
     res.status(200).json(stats);
@@ -197,7 +196,6 @@ const getDashboradStats = async (req, res, next) => {
   }
 };
 const getDashboradEmpStats = async (req, res, next) => {
-  // if (req.user.role !== "admin") return;
   try {
     const stats = await dashboardService.dashboardUserStats(
       req.query,
@@ -211,7 +209,6 @@ const getDashboradEmpStats = async (req, res, next) => {
 };
 
 const getMe = async (req, res, next) => {
-  // if (req.user.role !== "admin") return;
   try {
     const me = await userService.me(req.user);
     res.status(200).json(me);

@@ -1,6 +1,8 @@
 import { useGetSiteQuery } from '@/hooks/siteHooks';
-import { Pencil, X } from 'lucide-react';
+import { Pencil, Trash2Icon } from 'lucide-react';
 import { useEffect } from 'react';
+import AddSite from './AddSite';
+import ModalButton from './ModalButton';
 
 function ShowSites({ show }) {
   const { data: sites, isPending: loading, refetch } = useGetSiteQuery({ enabled: Boolean(show), staleTime: 5000, refetchOnMount: false })
@@ -8,11 +10,9 @@ function ShowSites({ show }) {
   useEffect(() => {
     const modalElement = document.getElementById("showSiteModal");
     if (!modalElement) return;
-
-    // Listen to native popover toggle events
     const handleToggle = (event) => {
       if (event.newState === "open") {
-        refetch(); // Fetch data the exact moment the modal opens!
+        refetch();
       }
     };
 
@@ -69,19 +69,24 @@ function ShowSites({ show }) {
                     <td>
                       <div className="flex items-center gap-2 justify-center">
                         {/* daisyUI Button styling */}
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline btn-square btn-info tooltip" data-tip='edit'
-                          aria-label="Edit"
+                        <ModalButton
+                          id={`editSite-${site._id}`}
+                          title={<Pencil className="w-4 h-4" />}
+                          btn="btn-square btn-primary btn-sm btn-outline"
                         >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                          <AddSite
+                            siteData={site}
+                            modalId={`editSite-${site._id}`}
+                          />
+                        </ModalButton>
+
                         <button
                           type="button"
                           className="btn btn-sm btn-square btn-outline btn-error tooltip"
                           aria-label="Delete" data-tip='Delete'
+                          onClick={() => alert("Sorry! Removing not available")}
                         >
-                          <X className="w-4 h-4" />
+                          <Trash2Icon className="w-4 h-4 text-white" />
                         </button>
                       </div>
                     </td>
@@ -92,6 +97,7 @@ function ShowSites({ show }) {
           </table>
         </div>
       </div>
+
     </div>
   )
 }

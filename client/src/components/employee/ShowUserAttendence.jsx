@@ -218,13 +218,13 @@ export function AttedenceHistory({ history }) {
               <th>Location</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="">
             {history?.length > 0 ? (
               history.map((h, i) => (
-                <tr key={h._id || i} className="hover:bg-base-200/50">
+                <tr key={h._id} className="bg-gray-100 divide-accent">
                   <td className="font-medium whitespace-nowrap">{h?.status}</td>
-                  <td className="capitalize truncate max-w-[120px]">
-                    {h?.givenBy?.firstname || h?.changedBy?.firstname || "System"}
+                  <td className="capitalize truncate max-w-30">
+                    {h?.changedBy?.firstname || "System"}
                   </td>
                   <td className="opacity-80 text-[10px] whitespace-nowrap">
                     {dateFormat(h?.date)?.time || "N/A"}
@@ -234,8 +234,6 @@ export function AttedenceHistory({ history }) {
                     {h?.location?.coordinates?.length ? (
                       <Link
                         to={`/gps/${h.location.coordinates.join(',')}`}
-                        // target="_blank"
-                        // rel="noopener noreferrer"
                         className="link link-primary"
                       >
                         {"See on Map"}

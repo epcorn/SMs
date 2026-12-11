@@ -348,6 +348,10 @@ export const dashboardService = {
               $lt: endOfToday,
             },
           },
+          populate: {
+            path: "history.changedBy",
+            select: "firstname middlename lastname",
+          },
         },
       ]);
 
@@ -398,9 +402,7 @@ export const dashboardService = {
     // Fixed month indexing
     const firstDay = new Date(Date.UTC(year, month - 1, 1));
     const lastDay = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-
     const daysInMonth = lastDay.getUTCDate();
-
     const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
     const dayOf = (d) =>
@@ -422,15 +424,38 @@ export const dashboardService = {
       "TotalAbsent",
       "TotalHalfDay",
     ];
+    const headers2 = [
+      "Employee Name",
+      "Role",
+      ...Array.from({ length: daysInMonth }, (_, i) => String(i + 1)),
+    ];
+
+    // const rows2 = users.map((u) => {
+    //   const row = {
+    //     Employee: `${u?.firstname} ${u?.lastname}`,
+    //     Role: u?.role,
+    //   };
+    //   for (let i = 1; i <= daysInMonth; i++) row[i] = "";
+    //   let P = 0,
+    //     A = 0,
+    //     H = 0;
+
+    // });
 
     const rows = users.map((u) => {
-      const row = {
+      const row1 = {
         Employee: `${u?.firstname} ${u?.lastname}`,
         Role: u?.role,
       };
+      const row2 = {
+        "Employee Name": `${u?.firstname} ${u?.lastname}`,
+        Role: u?.role,
+      };
 
-      for (let i = 1; i <= daysInMonth; i++) row[i] = "";
-
+      for (let i = 1; i <= daysInMonth; i++) {
+        row1[i] = "";
+        row2[i] = "";
+      }
       let P = 0,
         A = 0,
         H = 0;
@@ -448,7 +473,7 @@ export const dashboardService = {
         const status = att?.status;
         const checkIn = dateFormat(att?.checkInTime)?.time || "--:--";
         const checkOut = dateFormat(att?.checkOutTime)?.time || "--:--";
-        row[day] =
+        row1[day] =
           status === "Present"
             ? `P`
             : status === "Absent"
@@ -456,25 +481,37 @@ export const dashboardService = {
               : status === "Half-Day"
                 ? `H`
                 : "";
+        row2[day] = checkIn + "-" + checkOut;
 
         if (status === "Present") P++;
         else if (status === "Absent") A++;
         else if (status === "Half-Day") H++;
       }
 
-      row.TotalPresent = P;
-      row.TotalAbsent = A;
-      row.TotalHalfDay = H;
+      row1.TotalPresent = P;
+      row1.TotalAbsent = A;
+      row1.TotalHalfDay = H;
 
-      return row;
+      return { row1, row2 };
     });
     console.log("byDay: ", rows);
 
-    const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
+    const sheet1Rows = rows.map((r) => r.row1);
+    const sheet2Rows = rows.map((r) => r.row2);
+
+    const worksheet1 = XLSX.utils.json_to_sheet(sheet1Rows, {
+      header: headers,
+    });
+    const worksheet2 = XLSX.utils.json_to_sheet(sheet2Rows, {
+      header: headers2,
+    });
+
+    worksheet1["!cols"] = [{ wch: 20 }, { wch: 15 }];
+    worksheet2["!cols"] = [{ wch: 20 }, { wch: 22 }];
+
     const workbook = XLSX.utils.book_new();
-
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Monthly Attendance");
-
+    XLSX.utils.book_append_sheet(workbook, worksheet1, "Monthly Attendence");
+    XLSX.utils.book_append_sheet(workbook, worksheet2, "Attendence Time");
     const excelBuffer = XLSX.write(workbook, {
       bookType: "xlsx",
       type: "buffer",
