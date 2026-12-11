@@ -24,7 +24,7 @@ function Dashboard() {
   const { data: statsData, isPending: gettingStats } = useGetDashboardStats(date,{ staleTime: 3 * 60 * 1000 });
   const { mutateAsync: reports } = useGetMonthlyReports();
   // const { data: dutyData, } = useGetDuties({ date: currentDate });
-
+console.log(userStats)
   return (
     <div className="h-[calc(100dvh-5rem)] lg:h-dvh overflow-hidden px-4 sm:px-6 flex flex-col">
       <header className="my-3 shrink-0">

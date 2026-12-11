@@ -26,7 +26,7 @@ export default function InstallButton({ show = true, showLabel = true }) {
       className="btn bg-theme-bg-hard border-0 text-white gap-2 disabled:opacity-60"
       aria-label="Install App"
     >
-      <Download className="w-4 h-4" aria-hidden="true" />
+      <Download className="w-5 h-5" aria-hidden="true" />
       {showLabel && <span>{isInstalling ? "Installing..." : "Install App"}</span>}
     </button>
   );

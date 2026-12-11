@@ -65,6 +65,7 @@ function App() {
 
           <Route element={<ProtectedRoutes role={["admin"]} />}>
             <Route path="/gps" element={<GPS />} />
+            <Route path="/gps/:id" element={<GPS />} />
           </Route>
 
           <Route element={<ProtectedRoutes role={["admin", "operator"]} />}>

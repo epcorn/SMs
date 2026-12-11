@@ -86,7 +86,7 @@ function Sidebar({ children }) {
               <span className="font-bold tracking-wide text-theme-text">SMs Menu</span>
             </div>
             <div className="ml-auto ">
-              <InstallButton show={false} />
+              <InstallButton showLabel={false} />
             </div>
             {/* Mobile avatar dropdown */}
             <div className="ml-5 dropdown dropdown-end">

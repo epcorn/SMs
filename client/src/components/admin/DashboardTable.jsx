@@ -13,7 +13,7 @@ function DashboardTable({ presents, absents, halfday, checkouts, label }) {
             <th>Name</th>
             <th>Role</th>
             <th>Status</th>
-            <th>Duty Time</th>
+            {/* <th>Duty Time</th> */}
             <th>Check In Time</th>
             <th>Check Out Time</th>
           </tr>
@@ -40,17 +40,18 @@ function DashboardTable({ presents, absents, halfday, checkouts, label }) {
                   <td>{d?.role}</td>
                   <td>
                     <span
-                      className={`badge ${recordStatus === "Present"
-                        ? "badge-success"
-                        : recordStatus === "Half-day"
-                          ? "badge-warning"
-                          : "badge-error"
+                      className={`badge 
+                        ${recordStatus === "Present"
+                          ? "badge-success"
+                          : recordStatus === "Half-day"
+                            ? "badge-warning"
+                            : "badge-error"
                         }`}
                     >
                       {recordStatus}
                     </span>
                   </td>
-                  <td>{duty}</td>
+                  {/* <td>{duty}</td> */}
                   <td>{checkIn ? dateFormat(checkIn)?.time : "N/A"}</td>
                   <td>{checkOut ? dateFormat(checkOut)?.time : "N/A"}</td>
                 </tr>

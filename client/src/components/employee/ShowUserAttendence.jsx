@@ -5,6 +5,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import AttendanceCalendar from "../attendence/AttendenceCalendar";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
 
 function ShowUserAttendence({ users }) {
   const [selectedUser, setSelectedUser] = useState(null);
@@ -205,32 +206,58 @@ export function AttedenceHistory({ history }) {
   }
 
   return (
-    <div className="space-y-2 text-left max-h-52 overflow-y-auto">
-      <p className="font-bold text-sm border-b pb-1">History Log</p>
-      <div className="grid grid-cols-6 font-semibold text-xs bg-base-300 p-1 rounded">
-        <span>Status</span>
-        <span className="col-span-2">Changed By</span>
-        <span>Time</span>
-        <span className="col-span-2">Reason</span>
+    <div className="space-y-2 text-left">
+      <div className="overflow-x-auto max-h-60 rounded-box border border-base-300 bg-base-100">
+        <table className="table table-xs table-pin-rows">
+          <thead>
+            <tr className="bg-base-300 text-base-content">
+              <th>Status</th>
+              <th>Changed By</th>
+              <th>Time</th>
+              <th>Reason</th>
+              <th>Location</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history?.length > 0 ? (
+              history.map((h, i) => (
+                <tr key={h._id || i} className="hover:bg-base-200/50">
+                  <td className="font-medium whitespace-nowrap">{h?.status}</td>
+                  <td className="capitalize truncate max-w-[120px]">
+                    {h?.givenBy?.firstname || h?.changedBy?.firstname || "System"}
+                  </td>
+                  <td className="opacity-80 text-[10px] whitespace-nowrap">
+                    {dateFormat(h?.date)?.time || "N/A"}
+                  </td>
+                  <td className="opacity-80">{h?.reason || "—"}</td>
+                  <td className="opacity-80 whitespace-nowrap">
+                    {h?.location?.coordinates?.length ? (
+                      <Link
+                        to={`/gps/${h.location.coordinates.join(',')}`}
+                        // target="_blank"
+                        // rel="noopener noreferrer"
+                        className="link link-primary"
+                      >
+                        {"See on Map"}
+                      </Link>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={5} className="text-center opacity-60 py-4">
+                  No history available
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
-      {history?.map((h, i) => (
-        <div
-          key={h._id || i}
-          className="text-xs grid grid-cols-6 p-1 border-b border-base-300 last:border-none items-center"
-        >
-          <span className="font-medium">{h?.status}</span>
-          <span className="col-span-2 capitalize truncate">
-            {h?.givenBy?.firstname || h?.changedBy?.firstname || "System"}
-          </span>
-          <span className="opacity-80 text-[10px]">
-            {dateFormat(h?.date)?.time || "N/A"}
-          </span>
-          <span className="col-span-2 opacity-80">
-            {h?.reason || "—"}
-          </span>
-        </div>
-      ))}
     </div>
+
   );
 }
 
