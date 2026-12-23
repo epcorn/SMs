@@ -86,6 +86,16 @@ const yesNoField = {
   },
 };
 
+const languagesSchema = new mongoose.Schema(
+  {
+    name: { type: String },
+    read: { type: String, default: "no" },
+    write: { type: String, default: "no" },
+    speak: { type: String, default: "no" },
+  },
+  { _id: false },
+);
+
 const userSchema = new mongoose.Schema(
   {
     firstname: { type: String, required: [true, "firstname required"] },
@@ -96,20 +106,12 @@ const userSchema = new mongoose.Schema(
       default: "",
       enum: ["male", "female", "other", ""],
     },
-    religion: {
+    height: String,
+    weight: String,
+    nationality: {
       type: String,
-      default: "hindu",
-      enum: [
-        "hindu",
-        "muslim",
-        "christian",
-        "sikh",
-        "buddhist",
-        "jain",
-        "parsi",
-        "jewish",
-        "other",
-      ],
+      default: "indian",
+      enum: ["indian"],
     },
     email: { type: String, unique: true },
     phone: { type: String },
@@ -120,6 +122,9 @@ const userSchema = new mongoose.Schema(
       default: "employee",
     },
     photo: { type: String, default: "" },
+    signature: String,
+    languages: [languagesSchema],
+    reporting_mngr: String,
 
     department: { type: String, default: "" },
     active: { type: Boolean, default: true },

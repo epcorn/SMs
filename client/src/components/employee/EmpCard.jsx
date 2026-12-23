@@ -35,6 +35,7 @@ export function EmpDetails({ user = {}, setToggle }) {
   const govtIds = user?.govtIds || {};
   const salary = user?.salaryDetails || {};
 
+  const languages = user?.languages || []
   const addressText = (address) =>
     [
       address?.l1,
@@ -114,6 +115,8 @@ export function EmpDetails({ user = {}, setToggle }) {
             label="Police Verification"
             value={user?.policeVerification === "done" ? "Done" : "Not Done"}
           />
+          <PaperField label="Weight" value={user?.height} />
+          <PaperField label="Height" value={user?.weight} />
         </div>
       </PaperSection>
 
@@ -136,12 +139,23 @@ export function EmpDetails({ user = {}, setToggle }) {
       <PaperSection title="3. Address Details">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="border border-gray-300 p-3 min-h-20 text-sm">
-            <p className="font-semibold text-gray-700 mb-1">Present Address</p>
-            <p className="text-gray-900">{addressText(present)}</p>
+            <p className="font-semibold text-gray-700 mb-1 underline">Present Address</p>
+            <PaperField label={'Line1'} value={present?.l1} />
+            <PaperField label={'Line2'} value={present?.l2} />
+            <PaperField label={'Line3'} value={present?.l3} />
+            <PaperField label={'State'} value={present?.state} />
+            <PaperField label={'City'} value={present?.city} />
+            <PaperField label={'Pincode'} value={present?.pincode} />
           </div>
           <div className="border border-gray-300 p-3 min-h-20 text-sm">
-            <p className="font-semibold text-gray-700 mb-1">Permanent Address</p>
-            <p className="text-gray-900">{addressText(permanent)}</p>
+            <p className="font-semibold text-gray-700 mb-1 underline">Permanent Address</p>
+            <PaperField label={'Line1'} value={permanent?.l1} />
+            <PaperField label={'Line2'} value={permanent?.l2} />
+            <PaperField label={'Line3'} value={permanent?.l3} />
+            <PaperField label={'State'} value={permanent?.state} />
+            <PaperField label={'City'} value={permanent?.city} />
+            <PaperField label={'Pincode'} value={permanent?.pincode} />
+
           </div>
         </div>
       </PaperSection>
@@ -230,23 +244,23 @@ export function EmpDetails({ user = {}, setToggle }) {
 
       {/* 6. Family Details */}
       <PaperSection title="6. Family Details">
-        <table className="w-full text-sm border-collapse border border-gray-400">
+        <table className="table border">
           <thead>
-            <tr className="bg-gray-100 text-left">
-              <th className="p-2 border border-gray-400">Name</th>
-              <th className="p-2 border border-gray-400">Relation</th>
-              <th className="p-2 border border-gray-400">Phone</th>
-              <th className="p-2 border border-gray-400">Emergency</th>
+            <tr className="bg-gray-300 *:first:rounded-tl-lg *:last:rounded-tr-lg">
+              <th>Name</th>
+              <th>Relation</th>
+              <th>Phone</th>
+              <th>Emergency</th>
             </tr>
           </thead>
           <tbody>
             {familyList.length > 0 ? (
               familyList.map((fam, index) => (
                 <tr key={fam?._id || index}>
-                  <td className="p-2 border border-gray-400">{fam?.name || ""}</td>
-                  <td className="p-2 border border-gray-400">{fam?.relation || ""}</td>
-                  <td className="p-2 border border-gray-400">{fam?.phone || ""}</td>
-                  <td className="p-2 border border-gray-400">
+                  <td>{fam?.name || ""}</td>
+                  <td>{fam?.relation || ""}</td>
+                  <td>{fam?.phone || ""}</td>
+                  <td>
                     {fam?.emergency ? "Yes" : "No"}
                   </td>
                 </tr>
@@ -264,21 +278,21 @@ export function EmpDetails({ user = {}, setToggle }) {
 
       {/* 7. Bank Details */}
       <PaperSection title="7. Bank Details">
-        <table className="w-full text-sm border-collapse border border-gray-400">
+        <table className="table border">
           <thead>
-            <tr className="bg-gray-100 text-left">
-              <th className="p-2 border border-gray-400">Account Holder</th>
-              <th className="p-2 border border-gray-400">Account Number</th>
-              <th className="p-2 border border-gray-400">IFSC Code</th>
+            <tr className="bg-gray-300 *:first:rounded-tl-lg *:last:rounded-tr-lg text-left">
+              <th>Account Holder</th>
+              <th>Account Number</th>
+              <th>IFSC Code</th>
             </tr>
           </thead>
           <tbody>
             {bankList.length > 0 ? (
               bankList.map((bank, index) => (
                 <tr key={bank?._id || index}>
-                  <td className="p-2 border border-gray-400">{bank?.name || ""}</td>
-                  <td className="p-2 border border-gray-400">{bank?.number || ""}</td>
-                  <td className="p-2 border border-gray-400">{bank?.IFSC || ""}</td>
+                  <td>{bank?.name || ""}</td>
+                  <td>{bank?.number || ""}</td>
+                  <td>{bank?.IFSC || ""}</td>
                 </tr>
               ))
             ) : (
@@ -291,6 +305,30 @@ export function EmpDetails({ user = {}, setToggle }) {
           </tbody>
         </table>
       </PaperSection>
+
+      <PaperSection title={'Languages Known'}>
+        <table className='table w-full border'>
+          <thead>
+            <tr className='bg-gray-300 *:first:rounded-tl-lg *:last:rounded-tr-lg text-left'>
+              <th>Name</th>
+              <th>Read</th>
+              <th>Write</th>
+              <th>Speak</th>
+            </tr>
+          </thead>
+          <tbody>
+            {languages?.map(lg => (
+              <tr>
+                <td>{lg.name}</td>
+                <td>{lg.read === "yes" ? "✔️" : ""}</td>
+                <td>{lg.write === "yes" ? "✔️" : ""}</td>
+                <td>{lg.speak === "yes" ? "✔️" : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </PaperSection>
+
 
       <PaperField label="1. Do you have any ailments and have you been hospitalised previously? " value={<p>{user?.hospitalised?.status} - {user?.hospitalised?.text}</p>} />
       <PaperField label="2. Do you have any physical disability?" value={<p>{user?.physically_disabled?.status} - {user?.physically_disabled?.text}</p>} />
@@ -306,6 +344,12 @@ export function EmpDetails({ user = {}, setToggle }) {
           Back
         </button>
       </div>
+
+      <section className='mt-12 min-h-20 flex flex-col justify-end items-center ml-auto max-w-[30%]'>
+        <img src={user.signature || ""} alt="signature" />
+        <div className='w-full border'> </div>
+        Signaure
+      </section>
     </div>
   );
 }

@@ -27,15 +27,15 @@ const roleOptions = [
   { value: "operator", label: "Operator" },
 ];
 const religiousOptions = [
-  { value: "hindu", label: "Hindu" },
-  { value: "muslim", label: "Muslim" },
-  { value: "christian", label: "Christian" },
-  { value: "sikh", label: "Sikh" },
-  { value: "buddhist", label: "Buddhist" },
-  { value: "jain", label: "Jain" },
-  { value: "parsi", label: "Parsi / Zoroastrian" },
-  { value: "jewish", label: "Jewish" },
-  { value: "other", label: "Other" },
+  { value: "indian", label: "Indian" },
+  // { value: "muslim", label: "Muslim" },
+  // { value: "christian", label: "Christian" },
+  // { value: "sikh", label: "Sikh" },
+  // { value: "buddhist", label: "Buddhist" },
+  // { value: "jain", label: "Jain" },
+  // { value: "parsi", label: "Parsi / Zoroastrian" },
+  // { value: "jewish", label: "Jewish" },
+  // { value: "other", label: "Other" },
 ];
 const govtIdsArray = [
   {
@@ -87,7 +87,9 @@ function getDefaults(user) {
     email: user?.email || "",
     phone: user?.phone || "",
     role: user?.role || "employee",
-    religion: user?.religion || "hindu",
+    nationality: user?.nationality || "indian",
+    height: user?.height || "",
+    weight: user?.weight || "",
     photo: user?.photo || "",
     department: user?.department || "",
     gender: user?.gender || "",
@@ -137,7 +139,7 @@ function getDefaults(user) {
       : [{ name: "", number: "", file: "" }],
     bankDetails: user?.bankDetails?.length
       ? user.bankDetails
-      : [{ name: "", number: "", IFSC: "" }],
+      : [{ name: "", number: "", branch: "", IFSC: "" }],
     salaryDetails: {
       currentSalary: user?.salaryDetails?.currentSalary ?? "",
       basicPay: user?.salaryDetails?.basicPay ?? "",
@@ -148,6 +150,13 @@ function getDefaults(user) {
         ? user.salaryDetails.allowance
         : [{ name: "", amount: "" }],
     },
+    languages: user?.languages?.length ? user?.languages : [
+      { name: "Hindi", read: "", write: "", speak: "" },
+      { name: "Marathi", read: "", write: "", speak: "" },
+      { name: "English", read: "", write: "", speak: "" },
+    ],
+    signature: user?.signature || "",
+    reporting_mngr: user?.reporting_mngr || "",
     hospitalised: {
       status: user?.hospitalised?.status || "no",
       text: user?.hospitalised?.text || "",
@@ -234,6 +243,12 @@ function AddEmp({
     remove: removeAllowance,
   } = useFieldArray({ control, name: "salaryDetails.allowance" });
 
+  const {
+    fields: langsFields,
+    append: appendLangs,
+    remove: removeLangs,
+  } = useFieldArray({ control, name: "languages" });
+
   useEffect(() => {
     govtIdsArray.forEach((item) => {
       register(`govtIds.${item.numberField.name}`);
@@ -242,7 +257,14 @@ function AddEmp({
   }, [register]);
 
   const onSubmit = async (formData) => {
-    const payload = { creds: formData, id: user?._id };
+
+    const formattedLangs = formData?.languages?.length > 0 && formData?.languages?.map(lang => ({
+      name: lang?.name,
+      read: lang?.read ? "yes" : "no",
+      write: lang?.write ? "yes" : "no",
+      speak: lang?.speak ? "yes" : "no",
+    }))
+    const payload = { creds: { ...formData, languages: formattedLangs }, id: user?._id, };
     try {
       const responseData = await onSubmitEmp?.(payload);
       toast.success(
@@ -280,6 +302,7 @@ function AddEmp({
   };
 
   const resume = watch("resume");
+  const signature = watch("signature");
   const same = watch("same");
   const presentAddress = watch("address.present");
 
@@ -367,9 +390,21 @@ function AddEmp({
               error={errors}
               options={religiousOptions}
               register={register}
-              name="religion"
+              name="nationality"
               validation={{ required: true }}
-              label="Religion"
+              label="Nationality"
+            />
+            <InputField
+              label="Height"
+              name="height"
+              type="text"
+              register={register}
+            />
+            <InputField
+              label="Weight"
+              name="weight"
+              type="text"
+              register={register}
             />
             <SelectField
               error={errors}
@@ -391,7 +426,7 @@ function AddEmp({
               options={bloodGroupOptions}
               register={register}
             />
-            <div className="form-control gap-1">
+            <div className="form-control gap-1 mt-2">
               <input type="hidden" {...register("resume")} />
               <InputFile
                 id="resume"
@@ -521,7 +556,7 @@ function AddEmp({
         </div>
 
         {/* Professional Info */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-2 outline outline-gray-400 p-4 m-1 rounded-md">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-2 outline outline-gray-400 p-4 m-1 items-center rounded-md">
           <h3 className="col-span-full text-lg font-semibold mb-4">
             Professionals info
           </h3>
@@ -558,6 +593,28 @@ function AddEmp({
             type="text"
             register={register}
           />
+          <InputField
+            label="Reporting Manager"
+            name="reporting_mngr"
+            type="text"
+            placeholder="Name"
+            register={register}
+          />
+          <div className="form-control gap-1">
+            <input type="hidden" {...register("signature")} />
+            {signature ?
+              (<img src={signature} alt="singanture" className="max-h-14 h-full outline" />
+              )
+              :
+              (<InputFile
+                id="signature"
+                label="Upload Signature"
+                onChange={(e) =>
+                  handleFileUpload(e, "signature", "Signature uploaded successfully!")
+                }
+              />)}
+          </div>
+
         </div>
 
         {/* Government ID */}
@@ -615,75 +672,6 @@ function AddEmp({
                 </div>
               );
             })}
-          </div>
-        </div>
-
-        {/* Educational Details */}
-        <div className="card bg-base-200 shadow-sm outline outline-gray-400 p-2 m-1 md:p-4">
-          <div className="flex justify-between items-center mb-4">
-            <h4 className="font-semibold text-lg">Educational Details</h4>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline btn-primary"
-              onClick={() =>
-                appendEdu({
-                  degree: "",
-                  year: "",
-                  institute: "",
-                  grade: "",
-                  file: "",
-                })
-              }>
-              + Add Education
-            </button>
-          </div>
-          <div className="flex flex-col gap-3">
-            {eduFields.map((field, index) => (
-              <div
-                key={field.id}
-                className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end bg-base-100 p-3 rounded-box">
-                <div className="md:col-span-2">
-                  <InputField
-                    label="Degree"
-                    name={`eduDetails.${index}.degree`}
-                    register={register}
-                    placeholder=" "
-                  />
-                </div>
-                <InputField
-                  label="Date/Year"
-                  name={`eduDetails.${index}.year`}
-                  register={register}
-                  placeholder=" "
-                />
-                <div className="md:col-span-2">
-                  <InputField
-                    label="Institute"
-                    name={`eduDetails.${index}.institute`}
-                    register={register}
-                    placeholder=" "
-                  />
-                </div>
-                <div className="flex items-end gap-2">
-                  <div className="flex-1">
-                    <InputField
-                      label="Grade"
-                      name={`eduDetails.${index}.grade`}
-                      register={register}
-                      placeholder="%"
-                    />
-                  </div>
-                  {eduFields.length > 1 && (
-                    <button
-                      type="button"
-                      className="btn btn-square btn-error btn-sm"
-                      onClick={() => removeEdu(index)}>
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
 
@@ -769,6 +757,75 @@ function AddEmp({
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* Educational Details */}
+        <div className="card bg-base-200 shadow-sm outline outline-gray-400 p-2 m-1 md:p-4">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="font-semibold text-lg">Educational Details</h4>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline btn-primary"
+              onClick={() =>
+                appendEdu({
+                  degree: "",
+                  year: "",
+                  institute: "",
+                  grade: "",
+                  file: "",
+                })
+              }>
+              + Add Education
+            </button>
+          </div>
+          <div className="flex flex-col gap-3">
+            {eduFields.map((field, index) => (
+              <div
+                key={field.id}
+                className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end bg-base-100 p-3 rounded-box">
+                <div className="md:col-span-2">
+                  <InputField
+                    label="Degree"
+                    name={`eduDetails.${index}.degree`}
+                    register={register}
+                    placeholder=" "
+                  />
+                </div>
+                <InputField
+                  label="Date/Year"
+                  name={`eduDetails.${index}.year`}
+                  register={register}
+                  placeholder=" "
+                />
+                <div className="md:col-span-2">
+                  <InputField
+                    label="Institute"
+                    name={`eduDetails.${index}.institute`}
+                    register={register}
+                    placeholder=" "
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <InputField
+                      label="Grade"
+                      name={`eduDetails.${index}.grade`}
+                      register={register}
+                      placeholder="%"
+                    />
+                  </div>
+                  {eduFields.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-square btn-error btn-sm"
+                      onClick={() => removeEdu(index)}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -862,7 +919,7 @@ function AddEmp({
             {bankFields.map((field, index) => (
               <div
                 key={field.id}
-                className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end bg-base-100 p-3 rounded-box">
+                className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end bg-base-100 p-3 rounded-box">
                 <InputField
                   label="Account Holder Name"
                   name={`bankDetails.${index}.name`}
@@ -872,6 +929,12 @@ function AddEmp({
                 <InputField
                   label="Account Number"
                   name={`bankDetails.${index}.number`}
+                  register={register}
+                  placeholder="--"
+                />
+                <InputField
+                  label="Branch name"
+                  name={`bankDetails.${index}.branch`}
                   register={register}
                   placeholder="--"
                 />
@@ -981,6 +1044,60 @@ function AddEmp({
             </div>
           </div>
         </div>
+
+        {/* languages */}
+        <div className="card bg-base-200 outline outline-gray-400 shadow-sm p-2 m-1 md:p-4">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="font-semibold text-lg">Languages</h4>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline btn-primary"
+              onClick={() => appendLangs({ name: "", read: false, write: false, speak: false })}>
+              + Add Language
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {langsFields.map((field, index) => (
+              <div
+                key={field.id}
+                className="flex flex-wrap md:flex-nowrap items-center justify-around gap-2 rounded-box">
+
+                <div className="w-full md:w-1/2">
+                  <InputField
+                    label=""
+                    name={`languages.${index}.name`}
+                    register={register}
+                    placeholder="--"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-4">
+                  {["read", "write", "speak"].map((skill) => (
+                    <label key={skill} className="label cursor-pointer gap-2 p-0">
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-sm checkbox-neutral"
+                        {...register(`languages.${index}.${skill}`)}
+                      />
+                      <span className="label-text capitalize">{skill}</span>
+                    </label>
+                  ))}
+                </div>
+
+                {langsFields.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-square btn-error btn-sm ml-auto md:ml-0"
+                    onClick={() => removeLangs(index)}>
+                    <Trash2 color="white" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
 
         {/* Other Questions */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-x-2 outline outline-gray-400 p-4 m-1 rounded-lg">

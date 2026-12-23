@@ -44,8 +44,8 @@ function Login() {
     } catch (error) {
       setStatus(
         error?.msg ||
-          error?.message ||
-          "Invalid email or password. Please try again.",
+        error?.message ||
+        "Invalid email or password. Please try again.",
       );
     }
   };
@@ -107,7 +107,7 @@ function Login() {
           </div>
 
           {/* Right Login Section */}
-          <div className="flex min-h-[620px] items-center justify-center bg-orange-700 px-6 py-12 sm:px-12 lg:px-14">
+          <div className="flex min-h-[620px] items-center justify-center bg-theme-bg-hard px-6 py-12 sm:px-12 lg:px-14">
             <div className="w-full max-w-sm">
               {/* Mobile Branding */}
               <div className="mb-10 flex items-center gap-3 lg:hidden">
@@ -191,9 +191,8 @@ function Login() {
 
                 <button
                   type="submit"
-                  className="btn bg-theme-bg w-full border-warning-content/30 shadow-orange-950">
-                  {" "}
-                  Sign In{" "}
+                  className="btn bg-theme-bg w-full border-warning-content/30 shadow-orange-950 text-white">
+                  {loggingIn ? "Signing in ... " : 'Sign In'}
                 </button>
               </form>
 
